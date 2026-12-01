@@ -41,6 +41,8 @@ Effort versus result is where volume can add information on renko: bricks with a
 against their average (climax, absorption), and divergences, where new extremes come with less
 and less effort.
 
+The VFI is available for MT4 as [VolumeFlow](../indicators/volume-flow.md), for time and renko charts.
+
 ## Backtest plan
 
 Rebuild bricks outside MT4 with the JS engine from `tools/reference-check.js` on long M1 or tick

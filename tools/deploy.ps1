@@ -12,6 +12,8 @@ Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force
 $targets = @(
     "Indicators\MeanRenkoBuilder.mq4",
     "Indicators\MeanRenkoBuilderQuiet.mq4",
+    "Indicators\VolumeFlow.mq4",
+    "Scripts\VolumeFlowDump.mq4",
     "Scripts\MeanRenkoEngineTest.mq4",
     "Scripts\MeanRenkoDiag.mq4"
 )

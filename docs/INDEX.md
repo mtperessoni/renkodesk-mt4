@@ -11,6 +11,10 @@ Each page answers one question. Start with the line that matches what you need.
 - [control-bar.md](control-bar.md): the bar below the source chart (size, open chart, status).
 - [troubleshooting.md](troubleshooting.md): each message or symptom, its cause and the fix.
 
+## Other indicators
+
+- [indicators/volume-flow.md](indicators/volume-flow.md): the VolumeFlow (VFI) indicator for time and renko charts.
+
 ## How it works
 
 - [rules.md](rules.md): how a Mean Renko brick opens, closes and gets its wicks, with an example.
