@@ -14,6 +14,12 @@ Each page answers one question. Start with the line that matches what you need.
 ## Other indicators
 
 - [indicators/volume-flow.md](indicators/volume-flow.md): the VolumeFlow (VFI) indicator for time and renko charts.
+- [indicators/volume-zone.md](indicators/volume-zone.md): the VolumeZone (VZO) oscillator, with overbought and oversold zones.
+- [indicators/tick-delta.md](indicators/tick-delta.md): TickDelta, buying minus selling volume per bar or brick.
+
+## Trading
+
+- [setup/trend-pullback.md](setup/trend-pullback.md): the EMA pullback setup with volume filters, and its checklist (not validated).
 
 ## How it works
 
@@ -27,4 +33,5 @@ Each page answers one question. Start with the line that matches what you need.
 
 ## Research
 
-- [research/volume-on-renko.md](research/volume-on-renko.md): which volume indicators make sense on Mean Renko, and the backtest plan.
+- [research/volume-on-renko.md](research/volume-on-renko.md): which volume indicators make sense on Mean Renko.
+- [research/backtest-2026-12.md](research/backtest-2026-12.md): how often context, flow and direction readings were right, and the setup's result after costs.

@@ -13,7 +13,10 @@ $targets = @(
     "Indicators\MeanRenkoBuilder.mq4",
     "Indicators\MeanRenkoBuilderQuiet.mq4",
     "Indicators\VolumeFlow.mq4",
-    "Scripts\VolumeFlowDump.mq4",
+    "Indicators\VolumeZone.mq4",
+    "Indicators\TickDelta.mq4",
+    "Scripts\VolumeDump.mq4",
+    "Scripts\MeanRenkoStudy.mq4",
     "Scripts\MeanRenkoEngineTest.mq4",
     "Scripts\MeanRenkoDiag.mq4"
 )

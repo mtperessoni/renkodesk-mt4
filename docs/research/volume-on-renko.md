@@ -41,9 +41,16 @@ Effort versus result is where volume can add information on renko: bricks with a
 against their average (climax, absorption), and divergences, where new extremes come with less
 and less effort.
 
-The VFI is available for MT4 as [VolumeFlow](../indicators/volume-flow.md), for time and renko charts.
+For MT4, on time and renko charts, there are:
+
+- [VolumeFlow](../indicators/volume-flow.md) (VFI), for the flow;
+- [VolumeZone](../indicators/volume-zone.md) (VZO), for overbought and oversold;
+- [TickDelta](../indicators/tick-delta.md), for buying against selling.
 
 ## Backtest plan
+
+The first short test, inside MT4, is in [backtest-2026-12.md](backtest-2026-12.md). The plan
+below is for a longer one.
 
 Rebuild bricks outside MT4 with the JS engine from `tools/reference-check.js` on long M1 or tick
 history. The terminal's own M1 covers about two months, so the backtest needs more data. Then

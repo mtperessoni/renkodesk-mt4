@@ -11,7 +11,10 @@
 | `mql4/Scripts/MeanRenkoEngineTest.mq4` | Hand-computed engine cases. |
 | `mql4/Scripts/MeanRenkoDiag.mq4` | M1 and tick diagnostics. |
 | `mql4/Indicators/VolumeFlow.mq4` | The VFI indicator ([indicators/volume-flow.md](indicators/volume-flow.md)). |
-| `mql4/Scripts/VolumeFlowDump.mq4` | Writes the bars and VFI values of each chart that carries VolumeFlow, for `tools/vfi-check.js`. |
+| `mql4/Indicators/VolumeZone.mq4` | The VZO indicator ([indicators/volume-zone.md](indicators/volume-zone.md)). |
+| `mql4/Indicators/TickDelta.mq4` | The delta indicator ([indicators/tick-delta.md](indicators/tick-delta.md)). |
+| `mql4/Scripts/VolumeDump.mq4` | Writes the bars and the VolumeFlow, VolumeZone and TickDelta values of each chart that carries one of them, for `tools/volume-check.js`. |
+| `mql4/Scripts/MeanRenkoStudy.mq4` | The backtest of readings and setup ([research/backtest-2026-12.md](research/backtest-2026-12.md)). |
 | `tools/` | Node scripts and the deploy script. |
 
 Never edit the copies inside the terminal folder. Edit here, then deploy:
@@ -31,7 +34,7 @@ It copies `mql4\` and compiles every program. It fails unless all of them have 0
 | Engine against reference files | `node tools/reference-check.js <period>...` compares a JS port of the engine with other Mean Renko files of the same symbols. Keep the port in step with `Engine.mqh`. |
 | Live file against a reference | `node tools/compare.js EURUSD <refPeriod> <ourPeriod> [sinceIso]`, with time and volume. |
 | No repaint | Copy the `.hst` files, restart, then `node tools/no-repaint.js <copy folder>`. |
-| VolumeFlow | Run `VolumeFlowDump`, then `node tools/vfi-check.js <csv>...`. |
+| Volume indicators | Attach them to the charts to check (M1 among them for TickDelta on time charts), run `VolumeDump`, then `node tools/volume-check.js --m1 Volume_<SYM>_1.csv <csv>...`. It recomputes VFI, VZO and delta, and fails on any difference above 1e-6. |
 
 The Node scripts read `MT4_HISTORY`, the terminal's `history\<server>` folder.
 
@@ -55,3 +58,7 @@ Known traps:
 - PowerShell variable names are case-insensitive: `$p` and `$P` are the same variable.
 - A StartUp script can run before the charts load their indicators. Wait for them.
 - A hand-written profile without `color_N` lines draws indicator plots in black.
+- A StartUp script with `script_show_inputs` waits on its hidden input dialog. Add
+  `ScriptParameters=<name>.set` (a file in `MQL4\Presets`) to the config.
+- Through `iCustom`, `OnCalculate` gets empty `volume[]` and `spread[]` arrays. Read them with
+  `CopyRates`.
