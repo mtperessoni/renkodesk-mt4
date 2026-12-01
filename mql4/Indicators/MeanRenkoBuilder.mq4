@@ -123,6 +123,14 @@ bool   Due(const uint at) { return (int)(GetTickCount()-at)>=0; }
 //+------------------------------------------------------------------+
 int OnInit()
   {
+   // A template with the builder also lands on the offline charts it feeds, including the one
+   // Open chart creates. A copy there would compete with the real builder, so it leaves quietly.
+   if(ChartGetInteger(0,CHART_IS_OFFLINE)!=0)
+     {
+      ObjectsDeleteAll(0,StringFormat("MeanRenkoBuilder.M%d.",OfflinePeriod));
+      PrintFormat("MeanRenkoBuilder: not started on the offline chart %s,M%d.",_Symbol,_Period);
+      return(INIT_FAILED);
+     }
    if(OfflinePeriod<=0 || OfflinePeriod==1 || OfflinePeriod==5 || OfflinePeriod==15 || OfflinePeriod==30 ||
       OfflinePeriod==60 || OfflinePeriod==240 || OfflinePeriod==1440 || OfflinePeriod==10080 || OfflinePeriod==43200)
      {
@@ -794,8 +802,21 @@ void FindChart()
      }
   }
 
+// A copy brought by a template exits at once, but MT4 keeps its entry and an empty subwindow.
+void RemoveStrayBuilders(const long id)
+  {
+   for(int w=(int)ChartGetInteger(id,CHART_WINDOWS_TOTAL)-1; w>=0; w--)
+      for(int i=ChartIndicatorsTotal(id,w)-1; i>=0; i--)
+        {
+         string name=ChartIndicatorName(id,w,i);
+         if(StringFind(name,"MeanRenkoBuilder")==0)
+            ChartIndicatorDelete(id,w,name);
+        }
+  }
+
 void ConfigureChart(const long id)
   {
+   RemoveStrayBuilders(id);
    g_chartId=id;
    if(CandleMode)
       ChartSetInteger(id,CHART_MODE,CHART_CANDLES);
@@ -840,6 +861,8 @@ void RefreshChart()
       FindChart();
    if(g_chartId<0)
       return;
+   // The template loads after ChartOpen returns, so the copy can appear after ConfigureChart.
+   RemoveStrayBuilders(g_chartId);
    ChartSetSymbolPeriod(g_chartId,_Symbol,OfflinePeriod);
    g_dirty=false;
    g_dirtyClosed=false;

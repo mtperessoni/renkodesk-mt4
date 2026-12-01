@@ -28,6 +28,8 @@ Click `Open chart` on the bar, or use `File > Open Offline` and pick `<SYMBOL>,M
 - One builder per symbol and `OfflinePeriod`. For two brick sizes, use two builders with two
   periods, for example M63 and M64.
 - Never open an offline **M1** chart: it freezes that symbol's M1 history, and the bricks wait for it.
-- A template saved from the source chart reapplies the builder with its settings.
+- A template saved from the source chart reapplies the builder with its settings. Do not save it
+  as `Default`: MT4 applies `Default.tpl` to every new chart, so each one would start a builder.
+  On offline charts the builder removes itself.
 
 If something looks wrong, see [troubleshooting.md](troubleshooting.md).

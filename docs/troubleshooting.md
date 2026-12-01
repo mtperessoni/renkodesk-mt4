@@ -7,7 +7,8 @@
 | `OfflinePeriod must not be a standard timeframe` | A period like 60 or 240 | Pick another number, for example 63. |
 | `brick rounded up to N points ...` | Odd number of points | None needed. See [brick-size.md](brick-size.md). |
 | `brick size is too small` | Under 2 points | Raise `BrickSize`. |
-| `another chart already builds SYMBOL MNN` | A second builder for the same file | Remove one, or give it another `OfflinePeriod`. |
+| `another chart already builds SYMBOL MNN` | A second builder for the same file, often from a template applied to another chart of the symbol | Remove one, or give it another `OfflinePeriod`. Keep the builder out of `Default.tpl`. |
+| `not started on the offline chart ...` (journal) | A template put the builder on an offline chart | None needed: it removes itself. Keep the builder out of `Default.tpl`. |
 | `XXX.hst belongs to another tool` | The file exists and was not written by the builder | Choose another `OfflinePeriod`. The builder will not touch it. |
 | `XXX.hst is in use ...` | Another builder holds the file | Same as above. It retries on its own. |
 | `M1 history stopped at ... while ticks arrive` | M1 is not updating, usually because of an offline M1 chart | Close any offline M1 chart of that symbol. |
