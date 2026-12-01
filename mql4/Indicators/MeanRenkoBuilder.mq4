@@ -59,7 +59,7 @@ input int              RefreshMs      = 1000;      // Refresh of the forming bri
 #define HST_HEADER     148
 #define HST_RECORD     60
 #define MR_MAGIC       0x424B524D
-#define MR_FORMAT      1
+#define MR_FORMAT      2
 #define WARMUP_BRICKS  50
 #define DATA_RETRIES   20
 #define BACKOFF_MAX_MS 60000
@@ -414,7 +414,8 @@ bool ResumeFile()
    open.h=ToPts(last.high);
    open.l=ToPts(last.low);
    open.c=ToPts(last.close);
-   open.ticks=last.real_volume;
+   open.ticks=UnpackTicks(last.real_volume);
+   open.buy=UnpackBuy(last.real_volume);
    open.flags=last.spread;
    g_eng.Setup(g_eng.brick);
    g_eng.Resume(open);
@@ -542,10 +543,11 @@ void LiveUpdate()
    datetime t=TimeCurrent();
    if(t<cur[0].time)
       t=cur[0].time;
+   long before=g_eng.cur.c;
    g_eng.Begin();
    CatchExtremes(hi,lo,px,t);
    g_eng.Price(px,t,true);
-   g_eng.End(vol);
+   g_eng.End(vol,TickRuleBuy(vol,before,px));
    g_m1Hi=LMax(g_m1Hi,hi);
    g_m1Lo=LMin(g_m1Lo,lo);
    g_m1Vol=cur[0].tick_volume;
@@ -608,10 +610,13 @@ bool CatchUp()
         {
          long hi=ToPts(last[0].high),lo=ToPts(last[0].low),px=ToPts(last[0].close);
          datetime t=(g_eng.lastTime>last[0].time) ? g_eng.lastTime : last[0].time;
+         long before=g_eng.cur.c;
+         long vol=last[0].tick_volume-g_m1Vol;
          g_eng.Begin();
          CatchExtremes(hi,lo,px,t);
          g_eng.Price(px,t,false);
-         g_eng.End(last[0].tick_volume-g_m1Vol);
+         // The rest of a candle missed while the terminal was off has no tick order: its delta is an estimate.
+         g_eng.End(vol,TickRuleBuy(vol,before,px),true);
          g_m1Vol=last[0].tick_volume;
          g_m1Hi=LMax(g_m1Hi,hi);
          g_m1Lo=LMin(g_m1Lo,lo);
@@ -622,6 +627,20 @@ bool CatchUp()
          return(true);
      }
    return(ProcessFrom(g_m1Time+60,true));
+  }
+
+// Tick rule: the volume of an update counts as buying when price rose since the previous
+// update, as selling when it fell, and half and half when it did not move. Updates can cover
+// several ticks the terminal coalesced, so this is the net direction of that batch.
+long TickRuleBuy(const long vol,const long before,const long after)
+  {
+   if(vol<=0)
+      return(0);
+   if(after>before)
+      return(vol);
+   if(after<before)
+      return(0);
+   return(vol/2);
   }
 
 // A new candle high or low that no processed tick reached is fed before the latest price,
@@ -661,8 +680,13 @@ void ToRates(const MRBrick &b,const bool forming,MqlRates &r)
       r.tick_volume=(b.ticks*60+dur/2)/dur;
      }
    r.spread=b.flags;
-   r.real_volume=b.ticks;
+   r.real_volume=PackVolume(b.ticks,b.buy);
   }
+
+// real_volume carries the raw ticks in its low 32 bits and the buying part in the high 32 bits.
+long PackVolume(const long ticks,const long buy) { return((ticks & 0xFFFFFFFF) | ((buy & 0xFFFFFFFF)<<32)); }
+long UnpackTicks(const long packed) { return(packed & 0xFFFFFFFF); }
+long UnpackBuy(const long packed) { return((packed>>32) & 0xFFFFFFFF); }
 
 void PushRing(const MqlRates &r)
   {

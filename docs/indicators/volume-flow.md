@@ -52,9 +52,5 @@ mixes it with the brick's duration.
 
 ## Check
 
-Attach `VolumeFlow` to the charts to check, run the `VolumeFlowDump` script, then compare the
-terminal's values with an independent JS computation:
-
-```bash
-node tools/vfi-check.js "<data folder>/MQL4/Files/VolumeFlow_EURUSD_15.csv"
-```
+See [../development.md](../development.md#checks): `VolumeDump` plus `tools/volume-check.js`
+recompute the VFI outside the terminal.

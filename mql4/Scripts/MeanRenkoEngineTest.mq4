@@ -51,8 +51,11 @@ void OnStart()
    e.Price(100020,t0+5,true);
    Eq("strict.equalDoesNotClose",e.updCount,0);
    e.Price(100021,t0+6,true);
-   e.End(9);
+   e.End(9,9);
    Eq("strict.beyondCloses",e.updCount,1);
+   Eq("buy.closed",e.upd[0].buy,4);
+   Eq("buy.open",e.cur.buy,5);
+   Eq("buy.liveNotEstimated",e.cur.flags,0);
    Brick("up",e.upd[0],100000,100020,100000,100020);
    Eq("up.time",e.upd[0].time,t0);
    Eq("up.flags",e.upd[0].flags,0);
@@ -65,7 +68,7 @@ void OnStart()
    // Reversal: same distance from the middle, wick kept on the open side, close capped.
    e.Begin();
    e.Price(99989,t0+10,true);
-   e.End(0);
+   e.End(0,0);
    Eq("reversal.count",e.updCount,1);
    Brick("reversal",e.upd[0],100010,100021,99990,99990);
    Eq("reversal.nextOpen",e.cur.o,100000);
@@ -74,8 +77,9 @@ void OnStart()
    // One price jumping eight bricks: one second apart, bricks opened by the jump flagged as gap.
    e.Begin();
    e.Price(100100,t0+20,true);
-   e.End(17);
+   e.End(17,0);
    Eq("jump.count",e.updCount,8);
+   Eq("jump.sell.buy",e.upd[3].buy+e.cur.buy,0);
    Brick("jump.first",e.upd[0],100000,100020,99989,100020);
    Eq("jump.first.flags",e.upd[0].flags,0);
    Eq("jump.first.time",e.upd[0].time,t0+10);
@@ -103,7 +107,11 @@ void OnStart()
    Eq("bull.volume",e.upd[0].ticks+e.upd[1].ticks+e.upd[2].ticks+e.cur.ticks,100);
    Eq("bull.volume.each",e.upd[1].ticks,25);
    Eq("bull.open.c",e.cur.c,100025);
-   Eq("bull.flags",e.upd[1].flags,0);
+   Eq("bull.flags",e.upd[1].flags,MR_FLAG_FLOW_EST);
+   // Close 50 of the 55-point range above the low: round(100 * 50 / 55) = 91 buying, split 22/22/22/25.
+   Eq("bull.buy.each",e.upd[1].buy,22);
+   Eq("bull.buy.open",e.cur.buy,25);
+   Eq("bull.buy.total",e.upd[0].buy+e.upd[1].buy+e.upd[2].buy+e.cur.buy,91);
 
    // Bearish candle path: O-H-L-C.
    e.Setup(20);
@@ -127,8 +135,10 @@ void OnStart()
    e.Candle(t1,100000,100000,100000,100000,1,false);
    e.Candle(t1+60,100100,100100,100100,100100,7,true);
    Eq("coarse.count",e.updCount,8);
-   Eq("coarse.first.flags",e.upd[0].flags,MR_FLAG_COARSE);
-   Eq("coarse.gap.flags",e.upd[1].flags,MR_FLAG_COARSE|MR_FLAG_GAP);
+   Eq("coarse.first.flags",e.upd[0].flags,MR_FLAG_COARSE|MR_FLAG_FLOW_EST);
+   Eq("coarse.gap.flags",e.upd[1].flags,MR_FLAG_COARSE|MR_FLAG_GAP|MR_FLAG_FLOW_EST);
+   // A candle with no range splits its volume evenly: 7 / 2 = 3 buying.
+   Eq("flat.buy.total",e.upd[0].buy+e.upd[1].buy+e.upd[2].buy+e.upd[3].buy+e.upd[4].buy+e.upd[5].buy+e.upd[6].buy+e.upd[7].buy+e.cur.buy,3);
 
    // Price that only touches levels inside a candle never closes a brick.
    e.Setup(20);

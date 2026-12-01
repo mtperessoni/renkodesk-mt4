@@ -6,8 +6,9 @@
 //+------------------------------------------------------------------+
 #property strict
 
-#define MR_FLAG_GAP     1   // the whole body was jumped over: no trade inside it
-#define MR_FLAG_COARSE  2   // built from H1/H4/... candles, intrabar order is a guess
+#define MR_FLAG_GAP      1   // the whole body was jumped over: no trade inside it
+#define MR_FLAG_COARSE   2   // built from H1/H4/... candles, intrabar order is a guess
+#define MR_FLAG_FLOW_EST 4   // buying volume estimated from candles, not from live ticks
 
 struct MRBrick
   {
@@ -18,6 +19,7 @@ struct MRBrick
    long              l;
    long              c;
    long              ticks;
+   long              buy;     // part of ticks estimated as buying, the rest as selling
    int               flags;
   };
 
@@ -101,22 +103,37 @@ public:
         }
      }
 
-   // The update's volume is shared equally by every brick it touched (the closed ones and
-   // the one left open), with the remainder on the open brick.
-   void              End(long vol)
+   // The update's volume, and its buying part, are shared equally by every brick it touched
+   // (the closed ones and the one left open), with the remainder on the open brick.
+   void              End(long vol,long buy,const bool estimated=false)
      {
       if(vol<0)
          vol=0;
+      if(buy<0)
+         buy=0;
+      if(buy>vol)
+         buy=vol;
       long n=updCount+1;
       long q=vol/n;
+      long qb=buy/n;
       for(int i=0; i<updCount; i++)
+        {
          upd[i].ticks+=q;
+         upd[i].buy+=qb;
+         if(estimated)
+            upd[i].flags|=MR_FLAG_FLOW_EST;
+        }
       cur.ticks+=vol-q*(n-1);
+      cur.buy+=buy-qb*(n-1);
+      if(estimated && vol>0)
+         cur.flags|=MR_FLAG_FLOW_EST;
       if(coarse)
          cur.flags|=MR_FLAG_COARSE;
      }
 
    // Path inside a candle: bullish or doji O-L-H-C, bearish O-H-L-C.
+   // A candle has no tick directions, so its buying volume is estimated from where it closed
+   // inside its range: a close at the high counts all of it as buying.
    void              Candle(const datetime t,const long o,const long h,const long l,const long c,const long vol,const bool isCoarse)
      {
       coarse=isCoarse;
@@ -133,7 +150,8 @@ public:
          Price(l,t,false);
         }
       Price(c,t,false);
-      End(vol);
+      long buy=(h>l) ? (long)MathRound((double)vol*(c-l)/(h-l)) : vol/2;
+      End(vol,buy,true);
       coarse=false;
      }
 
@@ -145,6 +163,7 @@ private:
       cur.l=o;
       cur.c=o;
       cur.ticks=0;
+      cur.buy=0;
       cur.flags=0;
       cur.closeTime=0;
       // Several bricks can complete on one price; each gets its own second so the chart keeps them apart.

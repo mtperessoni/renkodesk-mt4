@@ -12,7 +12,7 @@ uses the 13 spare integers at offset 96 to mark and resume its own files:
 |---|---|
 | 0 | Marker `0x424B524D`. A file without it belongs to another tool and is never touched. |
 | 1 | Brick size in points |
-| 2 | Format version, 1 |
+| 2 | Format version, 2. A file in another format is rebuilt once. |
 | 3 | `VolumeMode` |
 | 4 | Time of the last M1 candle processed |
 | 5 | Its volume already counted |
@@ -27,11 +27,26 @@ Fields 4 to 7 let a restart continue inside the same minute without counting tic
 | `time` | Brick open time ([rules.md](rules.md)) |
 | `open`, `high`, `low`, `close` | Brick prices |
 | `tick_volume` | Ticks, or ticks per minute, by `VolumeMode` ([settings.md](settings.md)) |
-| `spread` | Flags: `1` gap brick, `2` built from candles coarser than M1 |
-| `real_volume` | Raw tick count, whatever the `VolumeMode` |
+| `spread` | Flags, added together: `1` gap brick, `2` built from candles coarser than M1, `4` buying volume estimated from candles |
+| `real_volume` | Two numbers packed in 64 bits: raw tick count in the low 32 bits, buying ticks in the high 32 bits |
+
+Unpacking `real_volume`:
+
+```
+ticks = real_volume & 0xFFFFFFFF
+buy   = real_volume >> 32
+delta = 2 × buy − ticks
+```
+
+Buying ticks come from the tick rule while the builder runs live: each update's ticks count as
+buying when price rose since the previous update, selling when it fell, half and half when it
+did not move. Bricks rebuilt from history only have M1 candles, so their buying volume is
+estimated from where each candle closed inside its range, and they carry flag `4`.
+[indicators/tick-delta.md](indicators/tick-delta.md) shows the result.
 
 Other indicators can read the flags with `iSpread()` or `spread[]` on the offline chart, for
-example to grey out gap bricks.
+example to grey out gap bricks. Called through `iCustom`, MT4 passes empty `volume[]` and
+`spread[]` arrays, so read them with `CopyRates` instead.
 
 ## Size
 
