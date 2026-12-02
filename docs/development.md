@@ -42,6 +42,7 @@ It copies `mql4\` and compiles every program. It fails unless all of them have 0
 | Strength cases | Run `CurrencyStrengthTest`, then read `MQL4\Files\CurrencyStrengthTest.txt`. |
 | Currency study | `node tools/strength-check.js <rows.csv> <summary.csv>` recomputes every number of a `CurrencyStudy` run. |
 | Scanner end to end | Profile `scanner` plus `tools/harness/ScannerShot.mq4` ([README](../tools/harness/README.md)). |
+| Terminal restart | Profile `scanner` plus `tools/harness/RestartCheck.mq4`, phase 1, copy the `.hst` files, phase 2, then `no-repaint.js` ([README](../tools/harness/README.md)). |
 | Volume indicators | Attach them to the charts to check (M1 among them for TickDelta on time charts), run `VolumeDump`, then `node tools/volume-check.js --m1 Volume_<SYM>_1.csv <csv>...`. It recomputes VFI, VZO and delta, and fails on any difference above 1e-6. |
 
 The Node scripts read `MT4_HISTORY`, the terminal's `history\<server>` folder.

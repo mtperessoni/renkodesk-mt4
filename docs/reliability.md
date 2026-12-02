@@ -9,6 +9,26 @@ the brick still forming, changes on each tick.
 `tools/no-repaint.js` checks this against copies taken before a restart
 ([development.md](development.md)).
 
+## Restarting the terminal
+
+Close the terminal with File > Exit (or the window's close button): it saves the profile only
+then. When it opens again:
+
+- every chart comes back, including the M1 and renko charts the CurrencyScanner opened;
+- each builder keeps its own settings, so each pair keeps its brick size;
+- each builder resumes from its file: closed bricks stay identical and the forming brick picks up
+  the M1 candles it missed while the terminal was closed;
+- the CurrencyScanner panel comes back in the same mode, corner and place.
+
+After a crash or a forced stop, the terminal reopens the profile saved at the last proper close,
+so charts opened since then are missing. The renko files are safe either way: open the pair again
+and its builder resumes the same file.
+
+Checked on 2 December 2026 with `tools/harness/RestartCheck.mq4`: EURJPY and GBPCHF opened through
+the scanner, 1000 closed bricks each unchanged after the restart, brick sizes 58 and 32 points
+kept, the last M1 candle processed moved on from 16:02 to 16:04, and the panel came back
+minimized in the bottom right corner.
+
 ## First build
 
 On the first run, or after a setting that changes bricks, the builder builds from history. It

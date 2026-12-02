@@ -9,6 +9,7 @@ they work around are listed in [../../docs/development.md](../../docs/developmen
 | `make-profile.js` | Writes the `MRStudy` (four M1 charts with the builder), `MRVerify` (EURUSD M1, M15, M66 with the volume indicators) or `MRScanner` (EURUSD H1 with the CurrencyScanner) profile |
 | `run-portable.ps1` | Starts the terminal hidden with a config, waits for a marker in a result file, lets a script's own `TerminalClose` finish, otherwise stops it by PID |
 | `ScannerShot.mq4` | Script for the `MRScanner` profile: screenshots the panel, opens the top pair, screenshots the renko chart, then drives the panel's controls (corners, minimize, timeframe change, close, move) through event 7402 and screenshots each state. Not deployed; copy it to `MQL4\Scripts` |
+| `RestartCheck.mq4` | Script for the `MRScanner` profile, run around a restart. Phase 1 opens pairs through the scanner, minimizes the panel to the bottom right, logs the charts and closes the terminal so it saves the profile. Phase 2 logs the panels and charts after the restart. Not deployed; copy it to `MQL4\Scripts` |
 | `m1-holes.js` | Lists holes in M1 history files. Run it before any backtest |
 | `trade-stats.js` | Gross pips, t, net at several costs and percentiles from the study's trades file |
 
@@ -58,6 +59,20 @@ powershell -File tools\harness\run-portable.ps1 -Portable $P -Ini scanner.ini -F
 `ScannerShot.txt` lists the panel's rows and the steps; the PNGs land in `MQL4\Files`. To test
 the full open path again, delete `history\<server>\*63.hst` and rewrite the profile: the
 terminal saves the charts it opened into the profile on close.
+
+## Example: the restart
+
+```powershell
+# After the scanner profile, with RestartCheck compiled in MQL4\Scripts and no *63.hst of the
+# pairs under test. RestartCheck<N>.set: Phase=<N>, Pairs=EURJPY,GBPCHF
+# restart<N>.ini: as scanner.ini, with Script=RestartCheck and ScriptParameters=RestartCheck<N>.set
+powershell -File tools\harness\run-portable.ps1 -Portable $P -Ini restart1.ini -File RestartCheck1.txt -Marker END
+Copy-Item "$P\history\<server>\EURJPY63.hst","$P\history\<server>\GBPCHF63.hst" <copy folder>
+powershell -File tools\harness\run-portable.ps1 -Portable $P -Ini restart2.ini -File RestartCheck2.txt -Marker END
+$env:MT4_HISTORY = "$P\history\<server>"; node tools\no-repaint.js <copy folder>
+```
+
+Phase 2 lists two panels: the StartUp chart's leftover copy (empty state) and the restored one.
 
 The study's version is in
 [../../docs/research/currency-study-2026-12.md](../../docs/research/currency-study-2026-12.md#reproduce).
