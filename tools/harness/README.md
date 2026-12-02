@@ -6,9 +6,10 @@ they work around are listed in [../../docs/development.md](../../docs/developmen
 | Script | What it does |
 |---|---|
 | `new-portable.ps1` | Copies install, config, templates, MQL4 and history into a scratch folder, then deploys and compiles |
-| `make-profile.js` | Writes the `MRStudy` (four M1 charts with the builder), `MRVerify` (EURUSD M1, M15, M66 with the volume indicators) or `MRScanner` (EURUSD H1 with the CurrencyScanner) profile |
+| `make-profile.js` | Writes the `MRStudy` (four M1 charts with the builder), `MRVerify` (EURUSD M1, M15, M66 with the volume indicators), `MRScanner` (EURUSD H1 with the CurrencyScanner) or `MRClassic` (two EURUSD M1 builders: classic Renko M64, Mean Renko M63) profile |
 | `run-portable.ps1` | Starts the terminal hidden with a config, waits for a marker in a result file, lets a script's own `TerminalClose` finish, otherwise stops it by PID |
 | `ScannerShot.mq4` | Script for the `MRScanner` profile: screenshots the panel, opens the top pair, screenshots the renko chart, then drives the panel's controls (corners, minimize, timeframe change, close, move) through event 7402 and screenshots each state. Not deployed; copy it to `MQL4\Scripts` |
+| `ClassicShot.mq4` | Script for the `MRClassic` profile, run around a restart: asks each builder to open its offline chart (M64 classic, M63 Mean Renko), logs the last bricks, screenshots both, and in phase 1 closes the terminal so it saves the profile. Not deployed; copy it to `MQL4\Scripts` |
 | `RestartCheck.mq4` | Script for the `MRScanner` profile, run around a restart. Phase 1 opens pairs through the scanner, minimizes the panel to the bottom right, logs the charts and closes the terminal so it saves the profile. Phase 2 logs the panels and charts after the restart. Not deployed; copy it to `MQL4\Scripts` |
 | `m1-holes.js` | Lists holes in M1 history files. Run it before any backtest |
 | `trade-stats.js` | Gross pips, t, net at several costs and percentiles from the study's trades file |

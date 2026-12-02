@@ -10,6 +10,12 @@
 #define MR_FLAG_COARSE   2   // built from H1/H4/... candles, intrabar order is a guess
 #define MR_FLAG_FLOW_EST 4   // buying volume estimated from candles, not from live ticks
 
+enum ENUM_BRICK_TYPE
+  {
+   BRICK_MEAN=0,    // Mean Renko
+   BRICK_CLASSIC=1  // Renko (classic, two-brick reversal)
+  };
+
 struct MRBrick
   {
    datetime          time;
@@ -26,8 +32,11 @@ struct MRBrick
 class CMeanRenko
   {
 public:
+   ENUM_BRICK_TYPE   type;
    long              brick;
    long              half;
+   long              lo;      // classic: bottom and top of the last closed brick
+   long              hi;
    bool              has;
    MRBrick           cur;
    datetime          lastTime;
@@ -36,7 +45,7 @@ public:
    long              totalClosed;
    bool              coarse;
 
-                     CMeanRenko(void) { brick=0; half=0; Reset(); }
+                     CMeanRenko(void) { type=BRICK_MEAN; brick=0; half=0; Reset(); }
 
    void              Setup(const long brickPoints)
      {
@@ -48,6 +57,8 @@ public:
    void              Reset(void)
      {
       has=false;
+      lo=0;
+      hi=0;
       lastTime=0;
       updCount=0;
       totalClosed=0;
@@ -56,11 +67,14 @@ public:
       ArrayResize(upd,64);
      }
 
-   void              Resume(const MRBrick &open)
+   // lastLo and lastHi are the last closed brick's bottom and top; only classic Renko uses them.
+   void              Resume(const MRBrick &open,const long lastLo=0,const long lastHi=0)
      {
       cur=open;
       has=true;
       lastTime=open.time;
+      lo=lastLo;
+      hi=lastHi;
      }
 
    void              Begin(void) { updCount=0; }
@@ -69,6 +83,11 @@ public:
    // (a candle open after the previous close, or a live tick).
    void              Price(const long p,const datetime t,const bool jump)
      {
+      if(type==BRICK_CLASSIC)
+        {
+         PriceClassic(p,t,jump);
+         return;
+        }
       if(!has)
         {
          long m=(long)MathRound((double)p/half)*half;
@@ -81,23 +100,11 @@ public:
          bool down=(p<cur.o-brick);
          if(!up && !down)
            {
-            if(p>cur.h) cur.h=p;
-            if(p<cur.l) cur.l=p;
-            cur.c=p;
+            Track(p);
             return;
            }
          long c=up ? cur.o+brick : cur.o-brick;
-         if(up) cur.h=c; else cur.l=c;
-         cur.c=c;
-         cur.closeTime=t;
-         if(jump && openedHere)
-            cur.flags|=MR_FLAG_GAP;
-         if(coarse)
-            cur.flags|=MR_FLAG_COARSE;
-         if(updCount>=ArraySize(upd))
-            ArrayResize(upd,updCount*2);
-         upd[updCount++]=cur;
-         totalClosed++;
+         Close(c,t,jump && openedHere);
          Open((cur.o+c)/2,t);
          openedHere=true;
         }
@@ -156,6 +163,63 @@ public:
      }
 
 private:
+   // A brick opens at the edge of the last one that it extends: its close to continue, its open
+   // to reverse. The forming record shows the last close as its open until it knows which.
+   void              PriceClassic(const long p,const datetime t,const bool jump)
+     {
+      if(!has)
+        {
+         long m=(long)MathRound((double)p/brick)*brick;
+         lo=m;
+         hi=m;
+         Open(m,t);
+        }
+      bool openedHere=false;
+      while(true)
+        {
+         bool up=(p>hi+brick);
+         bool down=(p<lo-brick);
+         if(!up && !down)
+           {
+            Track(p);
+            return;
+           }
+         long o=up ? hi : lo;
+         long c=up ? hi+brick : lo-brick;
+         // Gap: no trade inside the body. The last price is still on the far side of its open.
+         bool gap=jump && (openedHere || (up ? cur.c<=o : cur.c>=o));
+         cur.o=o;
+         Close(c,t,gap);
+         lo=MathMin(o,c);
+         hi=MathMax(o,c);
+         Open(c,t);
+         openedHere=true;
+        }
+     }
+
+   void              Track(const long p)
+     {
+      if(p>cur.h) cur.h=p;
+      if(p<cur.l) cur.l=p;
+      cur.c=p;
+     }
+
+   // The close is capped at the level; the wick stays only on the side opposite the close.
+   void              Close(const long c,const datetime t,const bool gap)
+     {
+      if(c>cur.o) cur.h=c; else cur.l=c;
+      cur.c=c;
+      cur.closeTime=t;
+      if(gap)
+         cur.flags|=MR_FLAG_GAP;
+      if(coarse)
+         cur.flags|=MR_FLAG_COARSE;
+      if(updCount>=ArraySize(upd))
+         ArrayResize(upd,updCount*2);
+      upd[updCount++]=cur;
+      totalClosed++;
+     }
+
    void              Open(const long o,const datetime t)
      {
       cur.o=o;

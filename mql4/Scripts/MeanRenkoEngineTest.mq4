@@ -147,8 +147,116 @@ void OnStart()
    Eq("touch.h",e.cur.h,100020);
    Eq("touch.l",e.cur.l,99980);
 
+   Classic();
+
    Log(StringFormat("RESULT: %d passed, %d failed",g_pass,g_fail));
    if(g_out>=0)
       FileClose(g_out);
+  }
+
+// Classic Renko: a brick needs a full brick beyond the previous one, so continuing takes one brick
+// and reversing two. The grid is whole bricks from zero, and wicks keep the real extremes.
+void Classic()
+  {
+   CMeanRenko e;
+   e.type=BRICK_CLASSIC;
+   e.Setup(20);
+   datetime t0=D'2026.12.01 12:00:00';
+   e.Begin();
+   e.Price(100003,t0,true);
+   Eq("classic.grid.start",e.cur.o,100000);
+   e.Price(100020,t0+1,false);
+   Eq("classic.strict.equalDoesNotClose",e.updCount,0);
+   e.Price(100021,t0+2,false);
+   e.End(0,0);
+   Eq("classic.first.count",e.updCount,1);
+   Brick("classic.first",e.upd[0],100000,100020,100000,100020);
+   Eq("classic.next.open",e.cur.o,100020);
+   Eq("classic.next.time",e.cur.time,t0+2);
+
+   // Continuing up takes one more brick from the close.
+   e.Begin();
+   e.Price(100040,t0+3,false);
+   Eq("classic.continue.equalDoesNotClose",e.updCount,0);
+   e.Price(100041,t0+4,false);
+   e.End(0,0);
+   Eq("classic.continue.count",e.updCount,1);
+   Brick("classic.continue",e.upd[0],100020,100040,100020,100040);
+   Eq("classic.continue.nextOpen",e.cur.o,100040);
+
+   // Reversing takes two bricks: below the previous brick's open. The wick keeps the real high.
+   e.Begin();
+   e.Price(100025,t0+5,false);
+   e.Price(100000,t0+6,false);
+   Eq("classic.reverse.equalDoesNotClose",e.updCount,0);
+   e.Price(99999,t0+7,false);
+   e.End(0,0);
+   Eq("classic.reverse.count",e.updCount,1);
+   Brick("classic.reverse",e.upd[0],100020,100041,100000,100000);
+   Eq("classic.reverse.flags",e.upd[0].flags,0);
+   Eq("classic.reverse.nextOpen",e.cur.o,100000);
+   Eq("classic.reverse.nextHigh",e.cur.h,100000);
+   Eq("classic.reverse.nextLow",e.cur.l,99999);
+
+   // A jump of three bricks: the first was traded inside its body, the two after it are gaps.
+   e.Begin();
+   e.Price(99930,t0+10,true);
+   e.End(3,0);
+   Eq("classic.jump.count",e.updCount,3);
+   Brick("classic.jump.0",e.upd[0],100000,100000,99980,99980);
+   Brick("classic.jump.1",e.upd[1],99980,99980,99960,99960);
+   Brick("classic.jump.2",e.upd[2],99960,99960,99940,99940);
+   Eq("classic.jump.0.flags",e.upd[0].flags,0);
+   Eq("classic.jump.1.flags",e.upd[1].flags,MR_FLAG_GAP);
+   Eq("classic.jump.2.flags",e.upd[2].flags,MR_FLAG_GAP);
+   Eq("classic.jump.0.time",e.upd[0].time,t0+7);
+   Eq("classic.jump.1.time",e.upd[1].time,t0+10);
+   Eq("classic.jump.2.time",e.upd[2].time,t0+11);
+   Eq("classic.jump.open.o",e.cur.o,99940);
+   Eq("classic.jump.open.c",e.cur.c,99930);
+   Eq("classic.jump.volume",e.upd[0].ticks+e.upd[1].ticks+e.upd[2].ticks+e.cur.ticks,3);
+
+   // Reversal up: above the previous brick's open, with the low as its lower wick.
+   e.Begin();
+   e.Price(99981,t0+20,false);
+   e.End(0,0);
+   Eq("classic.up.count",e.updCount,1);
+   Brick("classic.up",e.upd[0],99960,99980,99930,99980);
+
+   // A jump that reverses from beyond the far edge: no trade inside the body, so it is a gap.
+   e.Begin();
+   e.Price(99939,t0+30,true);
+   e.End(0,0);
+   Eq("classic.gapReverse.count",e.updCount,1);
+   Brick("classic.gapReverse",e.upd[0],99960,99981,99940,99940);
+   Eq("classic.gapReverse.flags",e.upd[0].flags,MR_FLAG_GAP);
+
+   // Resuming from the forming brick and the last closed one gives the same bricks as running on.
+   CMeanRenko r;
+   r.type=BRICK_CLASSIC;
+   r.Setup(20);
+   r.Resume(e.cur,99940,99960);
+   long prices[]= {99945,99961,99981,99919,99899,99961,99981};
+   for(int i=0; i<ArraySize(prices); i++)
+     {
+      e.Begin();
+      r.Begin();
+      e.Price(prices[i],t0+40+i,false);
+      r.Price(prices[i],t0+40+i,false);
+      e.End(0,0);
+      r.End(0,0);
+      Eq(StringFormat("classic.resume.%d.count",i),r.updCount,e.updCount);
+      for(int k=0; k<e.updCount && k<r.updCount; k++)
+         Brick(StringFormat("classic.resume.%d.%d",i,k),r.upd[k],e.upd[k].o,e.upd[k].h,e.upd[k].l,e.upd[k].c);
+     }
+   Eq("classic.resume.total",r.totalClosed,7);
+
+   // Candles follow the same paths as Mean Renko: bullish O-L-H-C.
+   e.Setup(20);
+   e.Candle(t0+100,100000,100045,99975,100041,0,false);
+   Eq("classic.candle.count",e.updCount,3);
+   Brick("classic.candle.0",e.upd[0],100000,100000,99980,99980);
+   Brick("classic.candle.1",e.upd[1],100000,100020,99975,100020);
+   Brick("classic.candle.2",e.upd[2],100020,100040,100020,100040);
   }
 //+------------------------------------------------------------------+

@@ -4,9 +4,10 @@
 //+------------------------------------------------------------------+
 #property copyright   "Internal use"
 #property version     "2.10"
-#property description "Builds Mean Renko bricks into an offline chart (File > Open Offline)."
-#property description "Each brick opens at the middle of the previous brick and closes"
+#property description "Builds Mean Renko or classic Renko bricks into an offline chart (File > Open Offline)."
+#property description "Mean Renko: each brick opens at the middle of the previous brick and closes"
 #property description "when price moves strictly beyond open +/- brick size."
+#property description "Renko: a brick needs a full brick beyond the last one (reversal: two)."
 #property description "The bar below the chart changes the brick size."
 #property strict
 #property indicator_separate_window
@@ -48,6 +49,7 @@ enum ENUM_VOLUME_MODE
 
 input double           BrickSize      = 2.0;       // Brick size
 input ENUM_BRICK_UNIT  BrickUnit      = UNIT_PIPS; // Brick size unit
+input ENUM_BRICK_TYPE  BrickType      = BRICK_MEAN; // Brick type: Mean Renko or classic Renko
 input int              OfflinePeriod  = 63;        // Offline chart period (M63, M64, ...)
 input int              MaxBricks      = 1000;      // Bricks kept in the offline chart
 input ENUM_TIMEFRAMES  StartTimeframe = PERIOD_W1; // Coarsest timeframe used for old history
@@ -173,6 +175,7 @@ int OnInit()
    g_sub=-1;
    g_status="";
 
+   g_eng.type=BrickType;
    g_eng.Setup(brick);
    ArrayResize(g_ring,MaxBricks);
    g_state=ST_STARTING;
@@ -373,7 +376,7 @@ int InspectFile()
    if(version!=HST_VERSION || u[0]!=MR_MAGIC)
       return(-1);
    if(sym!=_Symbol || period!=OfflinePeriod || digits!=_Digits || u[1]!=g_eng.brick ||
-      u[2]!=MR_FORMAT || u[3]!=(int)VolumeMode || (size-HST_HEADER)%HST_RECORD!=0)
+      u[2]!=MR_FORMAT || u[3]!=(int)VolumeMode || u[8]!=(int)BrickType || (size-HST_HEADER)%HST_RECORD!=0)
      {
       Print("MeanRenkoBuilder: settings changed, rebuilding ",g_fileName);
       return(0);
@@ -399,11 +402,14 @@ bool ResumeFile()
    long closed=g_records-1;
    long from=LMax(0,closed-MaxBricks);
    FileSeek(g_file,(long)(HST_HEADER+from*HST_RECORD),SEEK_SET);
+   long lastLo=0,lastHi=0;
    for(long i=from; i<closed; i++)
      {
       MqlRates r;
       FileReadStruct(g_file,r);
       PushRing(r);
+      lastLo=MathMin(ToPts(r.open),ToPts(r.close));
+      lastHi=MathMax(ToPts(r.open),ToPts(r.close));
      }
    MqlRates last;
    FileReadStruct(g_file,last);
@@ -417,8 +423,13 @@ bool ResumeFile()
    open.ticks=UnpackTicks(last.real_volume);
    open.buy=UnpackBuy(last.real_volume);
    open.flags=last.spread;
+   if(closed==0)
+     {
+      lastLo=open.o;
+      lastHi=open.o;
+     }
    g_eng.Setup(g_eng.brick);
-   g_eng.Resume(open);
+   g_eng.Resume(open,lastLo,lastHi);
    g_openPos=(ulong)(HST_HEADER+closed*HST_RECORD);
 
    g_m1Time=(datetime)u[4];
@@ -726,6 +737,7 @@ bool WriteHeader()
    u[5]=(int)g_m1Vol;
    u[6]=(int)(g_m1Hi-g_eng.cur.o);
    u[7]=(int)(g_m1Lo-g_eng.cur.o);
+   u[8]=(int)BrickType;
    FileSeek(g_file,0,SEEK_SET);
    uint w=FileWriteInteger(g_file,HST_VERSION,LONG_VALUE);
    w+=FileWriteString(g_file,"(C) offline MeanRenkoBuilder",64);
