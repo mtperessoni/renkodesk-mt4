@@ -25,10 +25,19 @@ in [../development.md](../development.md#test-harness).
   showed a 55% hit rate with a profit factor of 1.9. All of it was look-ahead and the history
   hole.
 
+- **Measure in the right unit before calling something useless.** The scanner's activity rank
+  showed no lift in recent-ATR units and a clear one (t 3.25) in the pair's normal ATR. Both
+  are true: they answer different questions.
+- **Split a profitable-looking result by trade, session and month.** The currency shortlist's
+  +3.3 pips per trade came from five trades and from the 10:00 session.
+
 ## Building indicators
 
 - **Through `iCustom`, MT4 passes empty `volume[]` and `spread[]`.** TickDelta failed with
   "array out of range" until it read them with `CopyRates`.
+- **MT4 cuts a label's text at 63 characters.** Split long lines into several labels.
+- **"Chart on foreground" draws the bars over panels.** A panel turns it off while attached and
+  restores it on removal.
 - **Changing the file format forces a rebuild.** Raise `MR_FORMAT` whenever records change
   meaning, so old files are rebuilt instead of misread.
 

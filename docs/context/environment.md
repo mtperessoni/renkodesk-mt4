@@ -25,7 +25,11 @@ runs, and the terminal reloads compiled programs.
 - MT4 keeps at most about 65,000 M1 bars per chart, about two months.
 - In December 2026, M1 history had a hole from 6 August to 26 October (NZDUSD: to 10 October).
   Longer tests need another data source ([../research/volume-on-renko.md](../research/volume-on-renko.md#backtest-plan)).
-- Time charts H1 and above go back much further than M1.
+- Time charts H1 and above go back much further than M1 in the owner's terminal, but a request
+  for missing history returns 2048 bars, so a fresh H1 history covers about four months.
+- Server time is New York + 7 (no Sunday daily bars): 10:00 server is the London open and
+  15:00 the New York open.
+- The 28 major pairs exist without a suffix.
 
 ## Tests
 

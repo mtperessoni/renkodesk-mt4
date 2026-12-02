@@ -15,6 +15,10 @@
 | `mql4/Indicators/TickDelta.mq4` | The delta indicator ([indicators/tick-delta.md](indicators/tick-delta.md)). |
 | `mql4/Scripts/VolumeDump.mq4` | Writes the bars and the VolumeFlow, VolumeZone and TickDelta values of each chart that carries one of them, for `tools/volume-check.js`. |
 | `mql4/Scripts/MeanRenkoStudy.mq4` | The backtest of readings and setup ([research/backtest-2026-12.md](research/backtest-2026-12.md)). |
+| `mql4/Include/CurrencyStrength/` | `Strength.mqh` (scores, bias, filters, brick) and `Market.mqh` (reads a pair), shared by the panel and the study. |
+| `mql4/Indicators/CurrencyScanner.mq4` | The currency panel and its open-renko logic ([indicators/currency-scanner.md](indicators/currency-scanner.md)). |
+| `mql4/Scripts/CurrencyStrengthTest.mq4` | Hand-computed cases for `Strength.mqh`. |
+| `mql4/Scripts/CurrencyStudy.mq4` | The replay of the panel on history ([research/currency-study-2026-12.md](research/currency-study-2026-12.md)). |
 | `tools/` | Node scripts, the deploy script and `doc-check.js` (links, anchors, index coverage). |
 | `tools/harness/` | Portable-terminal scripts for unattended tests ([README](../tools/harness/README.md)). |
 
@@ -35,6 +39,9 @@ It copies `mql4\` and compiles every program. It fails unless all of them have 0
 | Engine against reference files | `node tools/reference-check.js <period>...` compares a JS port of the engine with other Mean Renko files of the same symbols. Keep the port in step with `Engine.mqh`. |
 | Live file against a reference | `node tools/compare.js EURUSD <refPeriod> <ourPeriod> [sinceIso]`, with time and volume. |
 | No repaint | Copy the `.hst` files, restart, then `node tools/no-repaint.js <copy folder>`. |
+| Strength cases | Run `CurrencyStrengthTest`, then read `MQL4\Files\CurrencyStrengthTest.txt`. |
+| Currency study | `node tools/strength-check.js <rows.csv> <summary.csv>` recomputes every number of a `CurrencyStudy` run. |
+| Scanner end to end | Profile `scanner` plus `tools/harness/ScannerShot.mq4` ([README](../tools/harness/README.md)). |
 | Volume indicators | Attach them to the charts to check (M1 among them for TickDelta on time charts), run `VolumeDump`, then `node tools/volume-check.js --m1 Volume_<SYM>_1.csv <csv>...`. It recomputes VFI, VZO and delta, and fails on any difference above 1e-6. |
 
 The Node scripts read `MT4_HISTORY`, the terminal's `history\<server>` folder.
@@ -64,3 +71,8 @@ Known traps:
   `ScriptParameters=<name>.set` (a file in `MQL4\Presets`) to the config.
 - Through `iCustom`, `OnCalculate` gets empty `volume[]` and `spread[]` arrays. Read them with
   `CopyRates`.
+- A symbol with no local history downloads only when something asks for it: `ArrayCopyRates`,
+  or a chart (`ChartOpen`). Wait for `IsConnected` first. The server sends 2048 bars per request.
+- History downloaded during a run is saved only on a graceful close. A script that downloads
+  should end with `TerminalClose`; `run-portable.ps1` then waits for the terminal to exit
+  instead of stopping it.

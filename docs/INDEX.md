@@ -16,6 +16,7 @@ Each page answers one question. Start with the line that matches what you need.
 - [indicators/volume-flow.md](indicators/volume-flow.md): the VolumeFlow (VFI) indicator for time and renko charts.
 - [indicators/volume-zone.md](indicators/volume-zone.md): the VolumeZone (VZO) oscillator, with overbought and oversold zones.
 - [indicators/tick-delta.md](indicators/tick-delta.md): TickDelta, buying minus selling volume per bar or brick.
+- [indicators/currency-scanner.md](indicators/currency-scanner.md): the CurrencyScanner panel: strongest and weakest currencies, the pairs worth opening, one-click renko.
 
 ## Trading
 
@@ -37,3 +38,4 @@ Each page answers one question. Start with the line that matches what you need.
 
 - [research/volume-on-renko.md](research/volume-on-renko.md): which volume indicators make sense on Mean Renko.
 - [research/backtest-2026-12.md](research/backtest-2026-12.md): how often context, flow and direction readings were right, and the setup's result after costs.
+- [research/currency-study-2026-12.md](research/currency-study-2026-12.md): whether the currency-strength filter finds the pairs that move and calls their direction.

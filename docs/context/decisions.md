@@ -38,6 +38,18 @@ Each line: the decision, then why. Reopen one only with a new reason.
 - **Readings across a history hole, and for 260 bricks after it, are left out.** The indicators
   need that long to forget the old segment.
 - **The setup page says "hypothesis, not validated".** No layer beat the costs in December 2026.
+- **The currency scanner is a filter, not a signal.** Its activity ranking has a small, real
+  effect; its direction did not survive the robustness checks
+  ([../research/currency-study-2026-12.md](../research/currency-study-2026-12.md)).
+- **Strength is measured in each pair's daily ATR**, and a currency's score is the mean over its
+  pairs with data. Pips would let volatile crosses dominate the ranking.
+- **Decision hours are in server time** (10 and 15 = London and New York opens), because the
+  server runs at New York + 7 and has no Sunday bars.
+- **Suggested bricks are rounded to 0.2 pip**, which is 2 points on a 5-digit quote, so the
+  builder accepts them without rounding up and showing a popup.
+- **Opening a pair goes through the builder's own event (7302)**, not a copy of its logic. The
+  panel writes `MQL4\Files\CurrencyScanner.tpl` for the M1 chart and never touches the owner's
+  templates.
 - **The verdict given to the owner:** none of the indicators is an entry signal. Keep EMA 14/21
   for the trend side, and at most one volume reading (live TickDelta). Do not stack confirmations
   that measure the same thing.
