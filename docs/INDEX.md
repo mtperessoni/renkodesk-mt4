@@ -19,6 +19,7 @@ Each page answers one question. Start with the line that matches what you need.
 
 ## Trading
 
+- [guides/reading-volume.md](guides/reading-volume.md): how to read VolumeFlow and VolumeZone, and how to combine them.
 - [setup/trend-pullback.md](setup/trend-pullback.md): the EMA pullback setup with volume filters, and its checklist (not validated).
 
 ## How it works
@@ -30,6 +31,7 @@ Each page answers one question. Start with the line that matches what you need.
 ## Working on it
 
 - [development.md](development.md): repository layout, deploy, tests and the test harness.
+- [context/INDEX.md](context/INDEX.md): status, decisions, lessons and environment, for resuming work.
 
 ## Research
 

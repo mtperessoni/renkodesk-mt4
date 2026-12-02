@@ -15,7 +15,8 @@
 | `mql4/Indicators/TickDelta.mq4` | The delta indicator ([indicators/tick-delta.md](indicators/tick-delta.md)). |
 | `mql4/Scripts/VolumeDump.mq4` | Writes the bars and the VolumeFlow, VolumeZone and TickDelta values of each chart that carries one of them, for `tools/volume-check.js`. |
 | `mql4/Scripts/MeanRenkoStudy.mq4` | The backtest of readings and setup ([research/backtest-2026-12.md](research/backtest-2026-12.md)). |
-| `tools/` | Node scripts and the deploy script. |
+| `tools/` | Node scripts, the deploy script and `doc-check.js` (links, anchors, index coverage). |
+| `tools/harness/` | Portable-terminal scripts for unattended tests ([README](../tools/harness/README.md)). |
 
 Never edit the copies inside the terminal folder. Edit here, then deploy:
 
@@ -40,13 +41,14 @@ The Node scripts read `MT4_HISTORY`, the terminal's `history\<server>` folder.
 
 ## Test harness
 
-Tests that need a live terminal run on a portable copy, so the everyday terminal is not touched:
+Tests that need a live terminal run on a portable copy, so the everyday terminal is not touched.
+`tools/harness/` does each step ([README](../tools/harness/README.md)):
 
 1. Copy the install folder, the `config` folder and the symbol's history into a scratch folder.
 2. Deploy into it, write a profile with the charts under test, and a config with
    `[Charts] Profile=...` and `[StartUp] Script=...`.
-3. Start `terminal.exe /portable <config>` hidden. The script logs PASS or FAIL lines to
-   `MQL4\Files` and ends with `TerminalClose(0)`, which also saves the profile.
+3. Start `terminal.exe /portable <config>` hidden. The script writes its result to
+   `MQL4\Files`; the harness waits for it and stops the terminal by PID.
 
 Known traps:
 
