@@ -36,6 +36,14 @@ in [../development.md](../development.md#test-harness).
 - **Through `iCustom`, MT4 passes empty `volume[]` and `spread[]`.** TickDelta failed with
   "array out of range" until it read them with `CopyRates`.
 - **MT4 cuts a label's text at 63 characters.** Split long lines into several labels.
+- **After a timeframe change MT4 can refuse the timer** ("cannot set timer (1)"). A panel that
+  lives on `OnTimer` then freezes. Ask for the timer again from `OnCalculate` and run the work
+  from ticks until it starts.
+- **Buttons draw only ANSI text.** Unicode symbols show as "?"; draw icons with small
+  rectangles, or use ASCII.
+- **`CHART_WIDTH_IN_PIXELS` includes the price scale**, which clips objects, and no property gives
+  the scale's width (`ChartXYToTimePrice` accepts points over it too). Anchor right-side panels
+  with `CORNER_RIGHT_UPPER` instead of computing x from the width.
 - **"Chart on foreground" draws the bars over panels.** A panel turns it off while attached and
   restores it on removal.
 - **Changing the file format forces a rebuild.** Raise `MR_FORMAT` whenever records change

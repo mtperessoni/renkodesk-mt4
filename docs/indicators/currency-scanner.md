@@ -57,6 +57,28 @@ Passing pairs are ranked by **Effic. × ATR x**:
 Below the shortlist, "Bias, but filtered out" lists the pairs with a bias that failed a filter,
 with the filter's name. The panel recomputes every 30 seconds.
 
+## Moving and hiding the panel
+
+Four controls sit at the top right of the panel:
+
+| Control | What it does |
+|---|---|
+| `:::` grip | Drag it to move the panel anywhere. It is a selected object, so drag its centre point. |
+| Line button | Minimizes the panel to one line with the best pairs (up to four). Click a pair to open it, as in the full panel. The box button expands it again. |
+| Corner button | Sends the panel to the next corner: top left, top right, bottom right, bottom left. The filled square shows where it goes next. On the right the panel is anchored to the right edge, so it stays beside the price scale when the window is resized. |
+| `x` button | Closes the panel to a small `Scanner` tab, with the number of pairs that pass. Click the tab to reopen it. |
+
+Minimized, in the top right corner:
+
+![The minimized panel](../images/currency-scanner-min.png)
+
+Closed:
+
+![The closed panel](../images/currency-scanner-closed.png)
+
+The panel remembers its state and place on the chart, through timeframe changes and restarts of
+the terminal. Removing the indicator forgets them.
+
 ## Opening a pair
 
 Click the **Open** button or the pair's name. The panel:
@@ -90,7 +112,7 @@ builder's `Open chart` button later.
 | `SymbolSuffix` | empty | Suffix of the broker's symbol names, if any. |
 | `RenkoPeriod` | 63 | Offline period of the renko charts it opens. |
 | `BuilderName` | `MeanRenkoBuilder` | Builder put on new M1 charts. |
-| `PanelX`, `PanelY` | 12, 24 | Distance of the panel from the top-left corner. |
+| `PanelX`, `PanelY` | 12, 24 | Distance of the panel from the left and top edges in the left and top corners. |
 
 ## What the test showed
 

@@ -14,7 +14,7 @@ As of 2 December 2026.
 | Backtest study and its results | [../research/backtest-2026-12.md](../research/backtest-2026-12.md) |
 | Trend-pullback setup, marked as not validated | [../setup/trend-pullback.md](../setup/trend-pullback.md) |
 | Portable test harness scripts | `tools/harness/README.md` |
-| CurrencyScanner panel, with one-click renko | [../indicators/currency-scanner.md](../indicators/currency-scanner.md) |
+| CurrencyScanner panel, with one-click renko, minimize, corners, drag and close | [../indicators/currency-scanner.md](../indicators/currency-scanner.md) |
 | Currency strength study and its results | [../research/currency-study-2026-12.md](../research/currency-study-2026-12.md) |
 
 Last verified on 1 December 2026:

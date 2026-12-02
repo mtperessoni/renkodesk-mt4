@@ -50,6 +50,9 @@ Each line: the decision, then why. Reopen one only with a new reason.
 - **Opening a pair goes through the builder's own event (7302)**, not a copy of its logic. The
   panel writes `MQL4\Files\CurrencyScanner.tpl` for the M1 chart and never touches the owner's
   templates.
+- **The scanner panel's place and mode are saved in a hidden label on the chart**, so they
+  survive timeframe changes and restarts, and are forgotten only when the indicator is removed.
+  On the right it anchors to the right edge, because the price scale's width cannot be read.
 - **The verdict given to the owner:** none of the indicators is an entry signal. Keep EMA 14/21
   for the trend side, and at most one volume reading (live TickDelta). Do not stack confirmations
   that measure the same thing.
