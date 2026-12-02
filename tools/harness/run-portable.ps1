@@ -16,6 +16,10 @@ while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec -and -not $proc.HasExited) {
     if ((Test-Path $target) -and ((Get-Content $target -Raw -ErrorAction SilentlyContinue) -match [regex]::Escape($Marker))) { $found = $true; break }
     Start-Sleep -Seconds 2
 }
+# A script that closes the terminal itself can finish between two polls: read the file once more.
+if (-not $found -and (Test-Path $target)) { $found = (Get-Content $target -Raw -ErrorAction SilentlyContinue) -match [regex]::Escape($Marker) }
+# A script that ends with TerminalClose gets time to close it: only a normal close saves downloaded history.
+if ($found) { $proc.WaitForExit(30000) | Out-Null }
 if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force; $proc.WaitForExit(10000) | Out-Null }
 "pid $($proc.Id) elapsed $([int]$sw.Elapsed.TotalSeconds)s marker $found"
 if (-not $found) { exit 1 }

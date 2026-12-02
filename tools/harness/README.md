@@ -5,9 +5,10 @@ they work around are listed in [../../docs/development.md](../../docs/developmen
 
 | Script | What it does |
 |---|---|
-| `new-portable.ps1` | Copies install, config, MQL4 and history into a scratch folder, then deploys and compiles |
-| `make-profile.js` | Writes the `MRStudy` (four M1 charts with the builder) or `MRVerify` (EURUSD M1, M15, M66 with the volume indicators) profile |
-| `run-portable.ps1` | Starts the terminal hidden with a config, waits for a marker in a result file, stops it by PID |
+| `new-portable.ps1` | Copies install, config, templates, MQL4 and history into a scratch folder, then deploys and compiles |
+| `make-profile.js` | Writes the `MRStudy` (four M1 charts with the builder), `MRVerify` (EURUSD M1, M15, M66 with the volume indicators) or `MRScanner` (EURUSD H1 with the CurrencyScanner) profile |
+| `run-portable.ps1` | Starts the terminal hidden with a config, waits for a marker in a result file, lets a script's own `TerminalClose` finish, otherwise stops it by PID |
+| `ScannerShot.mq4` | Script for the `MRScanner` profile: screenshots the panel, opens the top pair, screenshots the renko chart. Not deployed; copy it to `MQL4\Scripts` |
 | `m1-holes.js` | Lists holes in M1 history files. Run it before any backtest |
 | `trade-stats.js` | Gross pips, t, net at several costs and percentiles from the study's trades file |
 
@@ -42,5 +43,23 @@ Make the `verify` profile, start `VolumeDump` the same way, stop the terminal on
 ```powershell
 node tools\volume-check.js --m1 Volume_EURUSD_1.csv Volume_EURUSD_1.csv Volume_EURUSD_15.csv Volume_EURUSD_66.csv
 ```
+
+## Example: the currency scanner
+
+```powershell
+node tools\harness\make-profile.js $D $P scanner
+Copy-Item tools\harness\ScannerShot.mq4 "$P\MQL4\Scripts\"   # then compile it with metaeditor
+# MQL4\Presets\ScannerShot.set: WaitSeconds=480, RenkoPeriod=63
+# scanner.ini: [Charts] Profile=MRScanner, [StartUp] Script=ScannerShot,
+#              ScriptParameters=ScannerShot.set, Symbol=EURUSD, Period=H1
+powershell -File tools\harness\run-portable.ps1 -Portable $P -Ini scanner.ini -File ScannerShot.txt -Marker END
+```
+
+`ScannerShot.txt` lists the panel's rows and the steps; the PNGs land in `MQL4\Files`. To test
+the full open path again, delete `history\<server>\*63.hst` and rewrite the profile: the
+terminal saves the charts it opened into the profile on close.
+
+The study's version is in
+[../../docs/research/currency-study-2026-12.md](../../docs/research/currency-study-2026-12.md#reproduce).
 
 Delete the scratch folder when done.

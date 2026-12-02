@@ -1,13 +1,14 @@
 // Writes a test profile into a portable terminal.
-// Usage: node make-profile.js <everyday data folder> <portable folder> <study|verify>
+// Usage: node make-profile.js <everyday data folder> <portable folder> <study|verify|scanner>
 //   study:  profile MRStudy, one M1 chart per symbol with the quiet builder (2 pips, M66, all M1 history).
 //   verify: profile MRVerify, EURUSD M1 (builder) + M15 + offline M66, each with VolumeFlow, VolumeZone, TickDelta.
+//   scanner: profile MRScanner, EURUSD H1 with the CurrencyScanner panel (it opens pairs with the quiet builder).
 // The chart header (colours, grid) is copied from the everyday profile's chart01.chr.
 // Every indicator gets explicit color_N lines: without them MT4 draws the plots in black.
 const fs = require("fs");
 const [D, P, mode] = process.argv.slice(2);
-if (!D || !P || !["study", "verify"].includes(mode)) {
-  console.error("usage: node make-profile.js <dataFolder> <portableFolder> <study|verify>");
+if (!D || !P || !["study", "verify", "scanner"].includes(mode)) {
+  console.error("usage: node make-profile.js <dataFolder> <portableFolder> <study|verify|scanner>");
   process.exit(2);
 }
 const src = fs.readFileSync(D + "/profiles/default/chart01.chr", "latin1").split(/\r?\n/);
@@ -30,14 +31,19 @@ const volume = (first) => [
   ...custom(first + 1, "VolumeZone", 30, ["VzoLength=14"], [55295], ["min=-100.00000000", "max=100.00000000"]),
   ...custom(first + 2, "TickDelta", 30, ["Display=0"], [3329330, 255, 2644520, 2302830, 12632256]),
 ];
+const scanner = ["<window>", "height=100", "fixed_height=0", "<indicator>", "name=main", "</indicator>", "<indicator>",
+  "name=Custom Indicator", "<expert>", "name=CurrencyScanner", "flags=339", "window_num=0", "<inputs>", "BuilderName=MeanRenkoBuilderQuiet",
+  "</inputs>", "</expert>", "period_flags=0", "show_data=1", "</indicator>", "</window>"];
 const chart = (i, sym, tf, digits, offline, windows) => ["<chart>", `id=${134261831431300000 + i}`, `symbol=${sym}`,
   `period=${tf}`, "leftpos=0", ...(offline ? ["offline=1"] : []), `digits=${digits}`, `graph=${offline ? 1 : 0}`,
   ...head, ...windows, "</chart>", ""].join("\r\n");
-const name = mode === "verify" ? "MRVerify" : "MRStudy";
+const name = { study: "MRStudy", verify: "MRVerify", scanner: "MRScanner" }[mode];
 const dir = P + "/profiles/" + name;
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir, { recursive: true });
-const charts = mode === "verify"
+const charts = mode === "scanner"
+  ? [chart(1, "EURUSD", 60, 5, false, scanner)]
+  : mode === "verify"
   ? [chart(1, "EURUSD", 1, 5, false, [...main, ...builder(1), ...volume(2)]),
      chart(2, "EURUSD", 15, 5, false, [...main, ...volume(1)]),
      chart(3, "EURUSD", 66, 5, true, [...main, ...volume(1)])]

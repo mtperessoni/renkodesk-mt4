@@ -15,8 +15,11 @@ $targets = @(
     "Indicators\VolumeFlow.mq4",
     "Indicators\VolumeZone.mq4",
     "Indicators\TickDelta.mq4",
+    "Indicators\CurrencyScanner.mq4",
     "Scripts\VolumeDump.mq4",
     "Scripts\MeanRenkoStudy.mq4",
+    "Scripts\CurrencyStrengthTest.mq4",
+    "Scripts\CurrencyStudy.mq4",
     "Scripts\MeanRenkoEngineTest.mq4",
     "Scripts\MeanRenkoDiag.mq4"
 )
