@@ -75,6 +75,26 @@ function bias(r, s5, st, minBreadth) {
   return 0;
 }
 
+const RANKINGS = ['ATR ratio vs 120 bars', 'ATR ratio vs same hours 10 days', 'ATR ratio vs same hours 20 days'];
+const SESSION_KEY = [null, 'atrSession10', 'atrSession20'];
+const GROUPS = ['all decisions', 'Asia (before 09)', 'London (09-14)', 'New York (15 on)'];
+const MEASURE_KEYS = ['fwdRange', 'fwdRangeLong', 'fwdRangeCost', 'fwdEfficiency'];
+const newLift = () => ({ decisions: 0, wins: 0, top: 0, all: 0, diff: 0, diffSq: 0 });
+const addLift = (l, top, all) => {
+  l.decisions++;
+  l.top += top;
+  l.all += all;
+  l.diff += top - all;
+  l.diffSq += (top - all) ** 2;
+  if (top > all + 1e-9) l.wins++;
+};
+const rl = RANKINGS.map(() => GROUPS.map(() => NAMES.map(newLift)));
+const vs = RANKINGS.map(() => GROUPS.map(() => NAMES.map(newLift)));
+const group = (decision) => {
+  const h = new Date(decision * 1000).getUTCHours();
+  return h < 9 ? 1 : h < 15 ? 2 : 3;
+};
+
 const sign = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
 const lift = NAMES.map(() => ({ decisions: 0, wins: 0, top: 0, all: 0, diff: 0, diffSq: 0 }));
 const series = VARIANTS.map(() => ({ decisions: 0, trades: 0, hits: 0, atr: 0, gross: 0, net: 0, mean: 0, meanSq: 0 }));
@@ -100,7 +120,24 @@ for (const [decision, rows] of byDecision) {
   }
   const live = rows.filter((r) => r.fwdPips !== null);
   if (live.length < K * 2) continue;
+  if (live.some((r) => r.atrSession10 === EMPTY || r.atrSession20 === EMPTY)) continue;
   decisions++;
+
+  const tops = RANKINGS.map((_, ri) => {
+    const key = (r) => (ri === 0 ? r.rank : r.efficiency === EMPTY || r[SESSION_KEY[ri]] === EMPTY ? 0 : r.efficiency * r[SESSION_KEY[ri]]);
+    const ord = [...live].sort((a, b) => key(b) - key(a));
+    return MEASURE_KEYS.map((m) => ({
+      top: ord.slice(0, K).reduce((s, r) => s + r[m], 0) / K,
+      all: ord.reduce((s, r) => s + r[m], 0) / ord.length,
+    }));
+  });
+  for (const gi of [0, group(decision)]) {
+    RANKINGS.forEach((_, ri) => MEASURE_KEYS.forEach((_, mi) => {
+      addLift(rl[ri][gi][mi], tops[ri][mi].top, tops[ri][mi].all);
+      if (ri > 0) addLift(vs[ri][gi][mi], tops[ri][mi].top, tops[0][mi].top);
+    }));
+  }
+
   live.sort((a, b) => b.rank - a.rank);
 
   const measures = ['fwdRange', 'fwdRangeLong', 'fwdRangeCost', 'fwdEfficiency'];
@@ -113,7 +150,7 @@ for (const [decision, rows] of byDecision) {
     l.all += all;
     l.diff += top - all;
     l.diffSq += (top - all) ** 2;
-    if (top > all) l.wins++;
+    if (top > all + 1e-9) l.wins++;
   });
 
   VARIANTS.forEach((_, v) => {
@@ -189,6 +226,22 @@ VARIANTS.forEach((name, v) => {
   near(`${name} net/trade`, s.net / tr, w[5], 1e-3);
   near(`${name} t`, tStat(s.decisions, s.mean, s.meanSq), w[6], 1e-3);
 });
+
+RANKINGS.forEach((rname, ri) => GROUPS.forEach((gname, gi) => NAMES.forEach((mname, mi) => {
+  const check = (key, l) => {
+    if (l.decisions < 2) return;
+    const w = want(key);
+    if (!w) return;
+    near(`${key} decisions`, l.decisions, w[0], 0);
+    near(`${key} wins`, l.wins, w[1], 0);
+    near(`${key} top`, l.top / l.decisions, w[3], 1e-4);
+    near(`${key} all`, l.all / l.decisions, w[4], 1e-4);
+    near(`${key} t`, tStat(l.decisions, l.diff, l.diffSq), w[6], 1e-3);
+  };
+  const key = `${rname} | ${gname} | ${mname}`;
+  check(key, rl[ri][gi][mi]);
+  if (ri > 0) check(`vs panel | ${key}`, vs[ri][gi][mi]);
+})));
 
 console.log(`decisions ${decisions}, rows ${lines.length - 2}`);
 for (const [i, name] of NAMES.entries()) {

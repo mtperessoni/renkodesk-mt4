@@ -118,7 +118,8 @@ void AddLift(Lift &l,const double top,const double all)
    l.all+=all;
    l.diff+=top-all;
    l.diffSq+=(top-all)*(top-all);
-   if(top>all)
+   // Two rankings that pick the same pairs in another order give sums apart only by rounding.
+   if(top>all+1e-9)
       l.wins++;
   }
 
@@ -195,6 +196,32 @@ double SeriesT(const Series &s)
    return((sd>0) ? m/sd*MathSqrt(s.decisions) : 0);
   }
 
+// Activity rankings compared on the same decisions: the panel's ATR ratio, and the ratio against
+// the same clock hours on 10 and 20 earlier days. Groups split the decisions by session.
+#define RANKINGS 3
+#define GROUPS   4
+// No commas: the names are keys of the summary CSV.
+string RANK_NAME[RANKINGS]= {"ATR ratio vs 120 bars","ATR ratio vs same hours 10 days","ATR ratio vs same hours 20 days"};
+string GROUP_NAME[GROUPS]= {"all decisions","Asia (before 09)","London (09-14)","New York (15 on)"};
+int    SESSION_DAYS[RANKINGS]= {0,10,20};
+
+int Group(const datetime decision)
+  {
+   int h=TimeHour(decision);
+   return(h<9 ? 1 : (h<15 ? 2 : 3));
+  }
+
+void SortBy(int &idx[],const int n,const double &key[])
+  {
+   for(int i=1; i<n; i++)
+      for(int j=i; j>0 && key[idx[j]]>key[idx[j-1]]; j--)
+        {
+         int t=idx[j];
+         idx[j]=idx[j-1];
+         idx[j-1]=t;
+        }
+  }
+
 void SortByRank(int &idx[],const int n,const CsPair &x[])
   {
    for(int i=1; i<n; i++)
@@ -222,7 +249,7 @@ void OnStart()
    if(!LoadHistory())
       Line("  warning: some pairs still lack history after 420 s");
    FileWriteString(rows,StringFormat("# horizon=%d shortlist=%d breadth=%d maxAdrUsed=%.4f maxCostBrick=%.4f\r\n",HorizonHours,ShortlistSize,MinBreadth,MaxAdrUsed,MaxCostBrick));
-   FileWriteString(rows,"decision,pair,price,c5,dayOpen,atrD1,atrH1,pip,efficiency,atrRatio,adrUsed,brickPips,costPips,move5,moveToday,bias,pass,rank,fwdPips,fwdEfficiency,atrLong,fwdRange,fwdRangeLong,fwdRangeCost\r\n");
+   FileWriteString(rows,"decision,pair,price,c5,dayOpen,atrD1,atrH1,pip,efficiency,atrRatio,adrUsed,brickPips,costPips,move5,moveToday,bias,pass,rank,fwdPips,fwdEfficiency,atrLong,fwdRange,fwdRangeLong,fwdRangeCost,atrSession10,atrSession20\r\n");
    FileWriteString(sum,"name,decisions,trades,hits,meanAtr,grossPips,netPips,t\r\n");
 
    string hours[];
@@ -232,7 +259,12 @@ void OnStart()
    ZeroMemory(v);
    Lift lift[MEASURES+1];
    ZeroMemory(lift);
-   int decisions=0,skipped=0;
+   // [ranking][group][measure], and each same-hours ranking's top against the panel ranking's top.
+   Lift rl[RANKINGS][GROUPS][MEASURES+1];
+   Lift vs[RANKINGS][GROUPS][MEASURES+1];
+   ZeroMemory(rl);
+   ZeroMemory(vs);
+   int decisions=0,skipped=0,noSession=0;
    datetime first=0,last=0;
 
    string master="EURUSD";
@@ -252,6 +284,8 @@ void OnStart()
       CsRead r[CS_PAIRS];
       Outcome o[CS_PAIRS];
       ZeroMemory(o);
+      double ses[RANKINGS][CS_PAIRS];
+      ArrayInitialize(ses,EMPTY_VALUE);
       double m5[],mt[];
       ArrayResize(m5,CS_PAIRS);
       ArrayResize(mt,CS_PAIRS);
@@ -265,6 +299,9 @@ void OnStart()
          if(!CsReadPair(CS_PAIR[p],decision,false,settings,x[p],r[p]))
             continue;
          ok++;
+         int h1=iBarShift(CS_PAIR[p],PERIOD_H1,decision-3600,true);
+         for(int ri=1; ri<RANKINGS; ri++)
+            ses[ri][p]=CsSessionAtrRatio(CS_PAIR[p],h1,settings.atrFast,SESSION_DAYS[ri]);
          m5[p]=x[p].move5;
          mt[p]=x[p].moveToday;
          x[p].costPips=TypicalCost(CS_PAIR[p]);
@@ -297,12 +334,23 @@ void OnStart()
                                  x[p].move5,x[p].moveToday,x[p].bias,x[p].pass ? 1 : 0,x[p].rank);
          string tail=o[p].has ? StringFormat("%.4f,%.8f,%.6f,%.8f,%.8f,%.8f",o[p].pips,o[p].efficiency,r[p].atrLong,o[p].measure[0],o[p].measure[1],o[p].measure[2]) :
                      StringFormat(",,%.6f,,,",r[p].atrLong);
+         tail+=StringFormat(",%.8f,%.8f",ses[1][p],ses[2][p]);
          FileWriteString(rows,head+mid+tail+"\r\n");
         }
       int n=ArraySize(idx);
       if(n<ShortlistSize*2)
         {
          skipped++;
+         continue;
+        }
+      bool full=true;
+      for(int k=0; k<n && full; k++)
+         for(int ri=1; ri<RANKINGS; ri++)
+            if(ses[ri][idx[k]]==EMPTY_VALUE)
+               full=false;
+      if(!full)
+        {
+         noSession++;
          continue;
         }
       decisions++;
@@ -323,6 +371,39 @@ void OnStart()
                top+=value;
            }
          AddLift(lift[mi],top/ShortlistSize,all/n);
+        }
+
+      // The same activity lift under each ranking, by session, and each same-hours ranking against the panel's.
+      double topBy[RANKINGS][MEASURES+1];
+      int groups[2]= {0,0};
+      groups[1]=Group(decision);
+      for(int ri=0; ri<RANKINGS; ri++)
+        {
+         double key[CS_PAIRS];
+         for(int p=0; p<CS_PAIRS; p++)
+            key[p]=(ri==0) ? x[p].rank : ((x[p].efficiency==EMPTY_VALUE || ses[ri][p]==EMPTY_VALUE) ? 0 : x[p].efficiency*ses[ri][p]);
+         int ord[];
+         ArrayResize(ord,n);
+         ArrayCopy(ord,idx,0,0,n);
+         SortBy(ord,n,key);
+         for(int mi=0; mi<=MEASURES; mi++)
+           {
+            double top=0,all=0;
+            for(int k=0; k<n; k++)
+              {
+               double value=(mi<MEASURES) ? o[ord[k]].measure[mi] : o[ord[k]].efficiency;
+               all+=value;
+               if(k<ShortlistSize)
+                  top+=value;
+              }
+            topBy[ri][mi]=top/ShortlistSize;
+            for(int gi=0; gi<2; gi++)
+              {
+               AddLift(rl[ri][groups[gi]][mi],topBy[ri][mi],all/n);
+               if(ri>0)
+                  AddLift(vs[ri][groups[gi]][mi],topBy[ri][mi],topBy[0][mi]);
+              }
+           }
         }
 
       // Direction, four ways.
@@ -361,7 +442,8 @@ void OnStart()
      }
 
    Line("");
-   Line(StringFormat("Decisions %d from %s to %s (%d skipped for missing data)",decisions,TimeToString(first),TimeToString(last),skipped));
+   Line(StringFormat("Decisions %d from %s to %s (%d skipped for missing data, %d for too little history for the same-hours ATR)",
+                     decisions,TimeToString(first),TimeToString(last),skipped,noSession));
    Line("");
    Line(StringFormat("Activity, next %d h: top %d by efficiency x ATR ratio against all pairs",HorizonHours,ShortlistSize));
    Line(StringFormat("  %-46s %8s %8s %6s %8s %7s","Measure","top","all","x","top won","t"));
@@ -371,6 +453,32 @@ void OnStart()
       double top=lift[mi].top/lift[mi].decisions,all=lift[mi].all/lift[mi].decisions;
       Line(StringFormat("  %-46s %8.3f %8.3f %6.2f %7.1f%% %7.2f",name,top,all,(all!=0) ? top/all : 0,100.0*lift[mi].wins/lift[mi].decisions,LiftT(lift[mi])));
       FileWriteString(sum,StringFormat("%s,%d,%d,%d,%.8f,%.8f,%.8f,%.8f\r\n",name,lift[mi].decisions,lift[mi].wins,0,top,all,0.0,LiftT(lift[mi])));
+     }
+   Line("");
+   Line(StringFormat("Rankings, next %d h: top %d against all pairs; 'vs panel t' compares the top with the panel ranking's top",HorizonHours,ShortlistSize));
+   for(int mi=0; mi<=MEASURES && decisions>1; mi++)
+     {
+      string mname=(mi<MEASURES) ? MEASURE_NAME[mi] : "efficiency (net move / path)";
+      Line("  "+mname);
+      Line(StringFormat("    %-34s %-18s %9s %8s %8s %6s %7s %10s","Ranking","Decisions","n","top","all","x","t","vs panel t"));
+      for(int ri=0; ri<RANKINGS; ri++)
+         for(int gi=0; gi<GROUPS; gi++)
+           {
+            Lift l=rl[ri][gi][mi];
+            if(l.decisions<2)
+               continue;
+            double top=l.top/l.decisions,all=l.all/l.decisions;
+            string vt=(ri>0) ? StringFormat("%10.2f",LiftT(vs[ri][gi][mi])) : StringFormat("%10s","-");
+            Line(StringFormat("    %-34s %-18s %9d %8.3f %8.3f %6.2f %7.2f %s",RANK_NAME[ri],GROUP_NAME[gi],l.decisions,top,all,(all!=0) ? top/all : 0,LiftT(l),vt));
+            string key=RANK_NAME[ri]+" | "+GROUP_NAME[gi]+" | "+mname;
+            FileWriteString(sum,StringFormat("%s,%d,%d,%d,%.8f,%.8f,%.8f,%.8f\r\n",key,l.decisions,l.wins,0,top,all,0.0,LiftT(l)));
+            if(ri>0)
+              {
+               Lift w=vs[ri][gi][mi];
+               FileWriteString(sum,StringFormat("vs panel | %s,%d,%d,%d,%.8f,%.8f,%.8f,%.8f\r\n",key,w.decisions,w.wins,0,
+                                                w.top/w.decisions,w.all/w.decisions,0.0,LiftT(w)));
+              }
+           }
      }
    Line("");
    Line(StringFormat("Direction, next %d h (t over decisions)",HorizonHours));

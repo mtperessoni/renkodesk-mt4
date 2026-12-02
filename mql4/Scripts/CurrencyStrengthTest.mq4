@@ -162,7 +162,81 @@ void OnStart()
       Near("brick.evenPoints."+IntegerToString(k),MathMod(MathRound(b*10),2),0);
      }
 
+   Session();
+
    Log(StringFormat("RESULT: %d passed, %d failed",g_pass,g_fail));
    FileClose(g_out);
+  }
+
+// Hourly bars, newest first, every true range 100 so a bar from the wrong hours shows at once.
+void Hours(datetime &t[],double &tr[],const int n,const datetime newest)
+  {
+   ArrayResize(t,n);
+   ArrayResize(tr,n);
+   for(int k=0; k<n; k++)
+     {
+      t[k]=newest-k*3600;
+      tr[k]=100;
+     }
+  }
+
+void Drop(datetime &t[],double &tr[],const int k)
+  {
+   int n=ArraySize(t);
+   for(int i=k; i<n-1; i++)
+     {
+      t[i]=t[i+1];
+      tr[i]=tr[i+1];
+     }
+   ArrayResize(t,n-1);
+   ArrayResize(tr,n-1);
+  }
+
+// The recent hours against the same clock hours on earlier days with data.
+void Session()
+  {
+   datetime t[];
+   double tr[];
+   datetime wed=D'2026.12.02 10:00';
+
+   // Window 09:00-10:00 averages 3; the two days before average 1.5.
+   Hours(t,tr,80,wed);
+   tr[0]=2;
+   tr[1]=4;
+   tr[24]=1;
+   tr[25]=1;
+   tr[48]=2;
+   tr[49]=2;
+   Near("session.basic",CsSessionRatio(t,tr,ArraySize(t),2,2),2.0);
+
+   // A day with no bars (weekend, holiday) is skipped: the next earlier day counts instead.
+   tr[72]=4;
+   tr[73]=4;
+   Drop(t,tr,25);
+   Drop(t,tr,24);
+   Near("session.skipsEmptyDay",CsSessionRatio(t,tr,ArraySize(t),2,2),1.0);
+
+   // A day with half its hours still counts, over the bars it has.
+   Hours(t,tr,80,wed);
+   tr[0]=2;
+   tr[1]=4;
+   tr[24]=1;
+   tr[48]=2;
+   tr[49]=2;
+   Drop(t,tr,25);
+   Near("session.halfDay",CsSessionRatio(t,tr,ArraySize(t),2,2),1.8);
+
+   // Over midnight: 23:00 and 00:00 match the same hours a day earlier.
+   Hours(t,tr,60,D'2026.12.02 00:00');
+   tr[0]=6;
+   tr[1]=2;
+   tr[24]=2;
+   tr[25]=2;
+   Near("session.midnight",CsSessionRatio(t,tr,ArraySize(t),2,1),2.0);
+
+   // Too little history for the days asked: no value.
+   Hours(t,tr,50,wed);
+   Near("session.short",CsSessionRatio(t,tr,ArraySize(t),2,5),EMPTY_VALUE);
+   Near("session.tooFew",CsSessionRatio(t,tr,1,2,1),EMPTY_VALUE);
   }
 //+------------------------------------------------------------------+

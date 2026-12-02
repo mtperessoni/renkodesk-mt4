@@ -24,6 +24,29 @@ void CsDefaults(CsSettings &s,const double brickFactor)
    s.brickFactor=brickFactor;
   }
 
+// The `fast` H1 bars ending at shift h1 against the same clock hours on `days` earlier days.
+// The study compares it with the panel's ratio; the panel keeps atrSlow (research/atr-by-hour-2026-12.md).
+double CsSessionAtrRatio(const string sym,const int h1,const int fast,const int days)
+  {
+   // Twice the days plus ten covers weekends and holidays.
+   int count=fast+(days*2+10)*24;
+   datetime t[];
+   double hi[],lo[],cl[];
+   ArraySetAsSeries(t,true);
+   ArraySetAsSeries(hi,true);
+   ArraySetAsSeries(lo,true);
+   ArraySetAsSeries(cl,true);
+   int got=CopyTime(sym,PERIOD_H1,h1,count+1,t);
+   if(got<fast+1 || CopyHigh(sym,PERIOD_H1,h1,got,hi)!=got || CopyLow(sym,PERIOD_H1,h1,got,lo)!=got ||
+      CopyClose(sym,PERIOD_H1,h1,got,cl)!=got)
+      return(EMPTY_VALUE);
+   double tr[];
+   ArrayResize(tr,got-1);
+   for(int k=0; k<got-1; k++)
+      tr[k]=MathMax(hi[k],cl[k+1])-MathMin(lo[k],cl[k+1]);
+   return(CsSessionRatio(t,tr,got-1,fast,days));
+  }
+
 struct CsRead
   {
    double            price;    // price at the decision

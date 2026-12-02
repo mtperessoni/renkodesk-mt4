@@ -71,6 +71,45 @@ double CsEfficiency(const double &close[],const int last,const int n)
    return((path>0) ? MathAbs(close[last]-close[last-n])/path : 0);
   }
 
+// Mean true range of the `fast` newest bars over the mean true range of the same clock hours on
+// the `days` earlier days that have at least half of those bars. Bars come newest first; days
+// with no bars (weekends, holidays) are skipped. EMPTY_VALUE when the history is too short.
+double CsSessionRatio(const datetime &time[],const double &tr[],const int count,const int fast,const int days)
+  {
+   if(fast<1 || days<1 || count<fast)
+      return(EMPTY_VALUE);
+   double now=0;
+   for(int k=0; k<fast; k++)
+      now+=tr[k];
+   now/=fast;
+   datetime start=time[fast-1],end=time[0]+3600;
+   double total=0;
+   int bars=0,found=0,j=fast;
+   for(int d=1; found<days && j<count; d++)
+     {
+      datetime lo=start-(datetime)d*86400,hi=end-(datetime)d*86400;
+      while(j<count && time[j]>=hi)
+         j++;
+      double s=0;
+      int n=0;
+      while(j<count && time[j]>=lo)
+        {
+         s+=tr[j];
+         n++;
+         j++;
+        }
+      if(n*2>=fast)
+        {
+         total+=s;
+         bars+=n;
+         found++;
+        }
+     }
+   if(found<days || bars==0 || total<=0)
+      return(EMPTY_VALUE);
+   return(now/(total/bars));
+  }
+
 struct CsFilter
   {
    int               minBreadth;   // the strong side gained in at least this many of its 7 pairs today
