@@ -25,7 +25,7 @@ Each page answers one question. Start with the line that matches what you need.
 
 ## How it works
 
-- [rules.md](rules.md): how a Mean Renko brick opens, closes and gets its wicks, with an example.
+- [rules.md](rules.md): how a Mean Renko or classic Renko brick opens, closes and gets its wicks, with examples.
 - [reliability.md](reliability.md): no repaint, restarts, connection gaps and duplicate builders.
 - [file-format.md](file-format.md): what the builder writes into the `.hst` file (header, flags, volume).
 

@@ -39,6 +39,8 @@ It copies `mql4\` and compiles every program. It fails unless all of them have 0
 | Engine against reference files | `node tools/reference-check.js <period>...` compares a JS port of the engine with other Mean Renko files of the same symbols. Keep the port in step with `Engine.mqh`. |
 | Live file against a reference | `node tools/compare.js EURUSD <refPeriod> <ourPeriod> [sinceIso]`, with time and volume. |
 | No repaint | Copy the `.hst` files, restart, then `node tools/no-repaint.js <copy folder>`. |
+| Brick rules on a file | `node tools/brick-check.js EURUSD64.hst ...` checks every closed brick against the rules of its `BrickType`. |
+| Classic Renko end to end | Profile `classic` plus `tools/harness/ClassicShot.mq4`, phase 1, copy the `.hst` files, phase 2, then `no-repaint.js` and `brick-check.js` ([README](../tools/harness/README.md)). |
 | Strength cases | Run `CurrencyStrengthTest`, then read `MQL4\Files\CurrencyStrengthTest.txt`. |
 | Currency study | `node tools/strength-check.js <rows.csv> <summary.csv>` recomputes every number of a `CurrencyStudy` run. |
 | Scanner end to end | Profile `scanner` plus `tools/harness/ScannerShot.mq4` ([README](../tools/harness/README.md)). |

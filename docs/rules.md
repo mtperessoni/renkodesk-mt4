@@ -21,6 +21,30 @@ open at 100. Price goes 105, 92, 121.
 next brick opens at 110 (middle of 100..120) and needs > 130 or < 90
 ```
 
+## Classic Renko
+
+With `BrickType` set to classic Renko, rules 2, 3 and 4 stay, and opening works on the edges of
+the last closed brick instead of its middle:
+
+1. **Open.** A brick that continues opens at the last brick's close. A brick that reverses opens
+   at the last brick's open. Either way it closes when price moves strictly more than one brick
+   beyond the last brick, so continuing takes one brick of movement and reversing takes two.
+2. **Grid.** Every open and close sits on a fixed grid of H counted from zero. The first brick
+   starts from the grid level nearest the first price.
+3. **Wicks.** The wick shows how far price really went against the brick while it formed. A
+   reversal brick's wick can reach across the brick before it.
+4. **Forming brick.** Until it knows the direction, the forming brick shows the last close as its
+   open. When it closes as a reversal, its open moves to the other edge. Closed bricks never
+   change.
+
+```
+H = 20. Last brick up from 100 to 120.
+  Up again needs > 140: opens at 120, closes at 140.
+  Down needs < 80: opens at 100, closes at 80. If price reached 135 first, the high is 135.
+```
+
+![Classic Renko, EURUSD 2 pips](images/renko-classic.png)
+
 ## From candles to bricks
 
 The builder rebuilds the price path inside each source candle:

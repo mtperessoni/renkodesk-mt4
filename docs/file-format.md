@@ -17,6 +17,7 @@ uses the 13 spare integers at offset 96 to mark and resume its own files:
 | 4 | Time of the last M1 candle processed |
 | 5 | Its volume already counted |
 | 6, 7 | Its high and low already seen, relative to the forming brick's open |
+| 8 | `BrickType`: 0 Mean Renko, 1 classic Renko. Files written before it existed hold 0. |
 
 Fields 4 to 7 let a restart continue inside the same minute without counting ticks twice.
 

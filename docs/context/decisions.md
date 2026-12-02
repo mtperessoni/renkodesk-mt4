@@ -53,6 +53,10 @@ Each line: the decision, then why. Reopen one only with a new reason.
 - **The scanner panel's place and mode are saved in a hidden label on the chart**, so they
   survive timeframe changes and restarts, and are forgotten only when the indicator is removed.
   On the right it anchors to the right edge, because the price scale's width cannot be read.
+- **Classic Renko is a brick type of the same builder**, not a second indicator, so it keeps the
+  file, volume, restart and no-repaint rules. Its type is header field 8, which old files hold
+  as 0 (Mean Renko), so existing charts are not rebuilt. Reversal takes two bricks, and wicks show
+  the real extreme even when it crosses the brick before.
 - **The verdict given to the owner:** none of the indicators is an entry signal. Keep EMA 14/21
   for the trend side, and at most one volume reading (live TickDelta). Do not stack confirmations
   that measure the same thing.

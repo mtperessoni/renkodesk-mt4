@@ -7,6 +7,7 @@ As of 2 December 2026.
 | Piece | Where |
 |---|---|
 | Mean Renko builder with brick-size bar and `Open chart` button | [../overview.md](../overview.md) |
+| Classic Renko option (`BrickType`), with wicks, same file and no repaint | [../rules.md](../rules.md#classic-renko) |
 | Builder kept off offline charts (template copies remove themselves) | [../reliability.md](../reliability.md) |
 | Buying volume per brick, file format 2 | [../file-format.md](../file-format.md) |
 | VolumeFlow, VolumeZone, TickDelta | [../INDEX.md](../INDEX.md#other-indicators) |
@@ -26,7 +27,10 @@ Last verified on 2 December 2026:
 - strength test 322/322;
 - `tools/strength-check.js` recomputes the study with no difference;
 - end to end in the portable terminal: panel ready, EURJPY opened from a clean state (template,
-  builder, 1000 bricks, offline M63), screenshots in `docs/images/`.
+  builder, 1000 bricks, offline M63), screenshots in `docs/images/`;
+- engine test 233/233 (Mean Renko cases unchanged, classic Renko added);
+- classic Renko EURUSD M64 and Mean Renko M63 built, restarted and resumed: `no-repaint.js` and
+  `brick-check.js` clean on 1078 and 1212 closed bricks.
 
 ## Published
 
