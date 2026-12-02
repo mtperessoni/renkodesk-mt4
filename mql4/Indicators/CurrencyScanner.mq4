@@ -23,14 +23,30 @@ input int    PanelX         = 12;     // Panel distance from the left edge
 input int    PanelY         = 24;     // Panel distance from the top edge
 
 #define PFX            "CurrencyScanner."
+#define PFX_MOVE       "CurrencyScannerMove"  // the grip; its own name so the row-click handler skips it
+#define STORE          "CurrencyScannerState" // saved with the chart: mode;corner;x;y
 #define EVENT_OPEN     7401   // custom event: open sparam's pair, or the top of the list when empty
+#define EVENT_UI       7402   // custom event: sparam min|max|close|corner|move (lparam x, dparam y)
 #define MR_EVENT_OPEN  7302   // the builder's "open the offline chart" event
 #define ROWS           8
 #define OPEN_TIMEOUT   300000
+#define MODE_OPEN      0
+#define MODE_MIN       1
+#define MODE_CLOSED    2
 
 const color C_BG=C'22,27,34',C_EDGE=C'48,54,61',C_TRACK=C'33,38,46',C_TEXT=C'230,237,243',C_DIM=C'125,133,144',
             C_UP=C'63,185,80',C_DOWN=C'248,81,73',C_ACCENT=C'88,166,255',C_BUTTON=C'33,38,45';
-const int   W=860,ROW_H=22,TOP=92;
+const int   W=860,ROW_H=22,TOP=92,H_OPEN=TOP+ROWS*ROW_H+58,W_MIN=600,H_MIN=30,W_TAB=96,H_TAB=22,MARGIN=8;
+
+int        g_mode=MODE_OPEN;
+int        g_corner=0;          // 0 top left, 1 top right, 2 bottom right, 3 bottom left, -1 where it was dragged
+int        g_px=0,g_py=0;       // dragged position
+bool       g_freeRight=false;   // the dragged position counts from the right edge
+bool       g_right=false;       // anchored to the right edge for this redraw
+int        g_ox=0,g_oy=0;       // top-left corner of the panel for this redraw
+int        g_cw=0,g_ch=0;       // chart size at that redraw
+bool       g_timer=false;
+uint       g_lastTick=0;
 
 CsSettings g_set;
 CsFilter   g_filter;
@@ -63,8 +79,10 @@ int OnInit()
    ChartSetInteger(0,CHART_FOREGROUND,false);
    for(int p=0; p<CS_PAIRS; p++)
       SymbolSelect(Sym(p),true);
-   EventSetTimer(1);
+   LoadState();
+   g_timer=EventSetTimer(1);
    g_lastCompute=0;
+   g_lastTick=0;
    return(INIT_SUCCEEDED);
   }
 
@@ -72,18 +90,115 @@ void OnDeinit(const int reason)
   {
    EventKillTimer();
    ObjectsDeleteAll(0,PFX);
+   ObjectsDeleteAll(0,PFX_MOVE);
+   // The state stays with the chart through timeframe changes and restarts; removing the panel forgets it.
+   if(reason==REASON_REMOVE)
+      ObjectDelete(0,STORE);
    ChartSetInteger(0,CHART_FOREGROUND,g_foreground);
    ChartRedraw();
+  }
+
+//+------------------------------------------------------------------+
+//| Panel state: open, minimized or closed, and where it sits        |
+//+------------------------------------------------------------------+
+void LoadState()
+  {
+   g_mode=MODE_OPEN;
+   g_corner=0;
+   if(ObjectFind(0,STORE)<0)
+      return;
+   string parts[];
+   if(StringSplit(ObjectGetString(0,STORE,OBJPROP_TEXT),';',parts)!=5)
+      return;
+   g_mode=(int)MathMax(MODE_OPEN,MathMin(MODE_CLOSED,StringToInteger(parts[0])));
+   g_corner=(int)MathMax(-1,MathMin(3,StringToInteger(parts[1])));
+   g_px=(int)StringToInteger(parts[2]);
+   g_py=(int)StringToInteger(parts[3]);
+   g_freeRight=(StringToInteger(parts[4])!=0);
+  }
+
+void SaveState()
+  {
+   if(ObjectFind(0,STORE)<0)
+     {
+      ObjectCreate(0,STORE,OBJ_LABEL,0,0,0);
+      ObjectSetInteger(0,STORE,OBJPROP_TIMEFRAMES,OBJ_NO_PERIODS);
+      ObjectSetInteger(0,STORE,OBJPROP_HIDDEN,true);
+      ObjectSetInteger(0,STORE,OBJPROP_SELECTABLE,false);
+     }
+   ObjectSetString(0,STORE,OBJPROP_TEXT,StringFormat("%d;%d;%d;%d;%d",g_mode,g_corner,g_px,g_py,g_freeRight ? 1 : 0));
+  }
+
+int PanelW() { return(g_mode==MODE_OPEN ? W : (g_mode==MODE_MIN ? W_MIN : W_TAB)); }
+int PanelH() { return(g_mode==MODE_OPEN ? H_OPEN : (g_mode==MODE_MIN ? H_MIN : H_TAB)); }
+
+// Where the panel sits for its current size, kept inside the chart. On the right it is anchored
+// to the right edge (g_ox is then the gap between the two right edges): the pixel width MT4
+// reports includes the price scale, which clips objects, and nothing reports the scale's width.
+void Origin()
+  {
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS,0);
+   g_cw=cw;
+   g_ch=ch;
+   int w=PanelW(),h=PanelH();
+   g_right=(g_corner==1 || g_corner==2 || (g_corner<0 && g_freeRight));
+   int x=g_px,y=g_py;
+   if(g_corner>=0)
+      x=g_right ? MARGIN : PanelX;
+   if(g_corner==0 || g_corner==1)
+      y=PanelY;
+   if(g_corner==2 || g_corner==3)
+      y=ch-h-MARGIN;
+   g_ox=MathMax(0,MathMin(x,cw-w));
+   g_oy=MathMax(0,MathMin(y,ch-h));
+  }
+
+// Distance for an object at x inside the panel, from the edge the panel is anchored to.
+int DistanceX(const int x) { return(g_right ? g_ox+PanelW()-x : g_ox+x); }
+
+void SetMode(const int mode)
+  {
+   g_mode=mode;
+   SaveState();
+   Render();
+  }
+
+void NextCorner()
+  {
+   g_corner=(g_corner<0) ? 0 : (g_corner+1)%4;
+   SaveState();
+   Render();
+  }
+
+// x counts from the left edge, or from the right edge when the panel is anchored there.
+void MoveTo(const int x,const int y,const bool fromRight=false)
+  {
+   g_corner=-1;
+   g_freeRight=fromRight;
+   g_px=x;
+   g_py=y;
+   SaveState();
+   Render();
   }
 
 int OnCalculate(const int rates_total,const int prev_calculated,const datetime &time[],const double &open[],const double &high[],
                 const double &low[],const double &close[],const long &tick_volume[],const long &volume[],const int &spread[])
   {
+   // After a timeframe change MT4 can refuse the timer ("cannot set timer"); ticks keep the panel
+   // alive and the timer is asked for again until it starts.
+   if(!g_timer)
+      g_timer=EventSetTimer(1);
+   if(GetTickCount()-g_lastTick>=2000)
+      Tick();
    return(rates_total);
   }
 
-void OnTimer()
+void OnTimer() { Tick(); }
+
+void Tick()
   {
+   g_lastTick=GetTickCount();
    CheckPending();
    uint every=(uint)MathMax(5,RefreshSeconds)*1000;
    if(g_ready<24)
@@ -185,9 +300,9 @@ bool Before(const int a,const int b)
 //+------------------------------------------------------------------+
 void Place(const string name,const int x,const int y)
   {
-   ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,PanelX+x);
-   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,PanelY+y);
+   ObjectSetInteger(0,name,OBJPROP_CORNER,g_right ? CORNER_RIGHT_UPPER : CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,DistanceX(x));
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,g_oy+y);
    ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
    ObjectSetInteger(0,name,OBJPROP_BACK,false);
@@ -220,18 +335,19 @@ void Text(const string id,const int x,const int y,const string text,const color 
    ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
   }
 
-void Button(const string id,const int x,const int y,const int w,const string text)
+void Button(const string id,const int x,const int y,const int w,const string text,const string font="Segoe UI",
+            const color clr=C'88,166,255',const int h=18)
   {
    string name=PFX+id;
    if(ObjectFind(0,name)<0)
       ObjectCreate(0,name,OBJ_BUTTON,0,0,0);
    Place(name,x,y);
    ObjectSetInteger(0,name,OBJPROP_XSIZE,w);
-   ObjectSetInteger(0,name,OBJPROP_YSIZE,18);
+   ObjectSetInteger(0,name,OBJPROP_YSIZE,h);
    ObjectSetString(0,name,OBJPROP_TEXT,text);
-   ObjectSetString(0,name,OBJPROP_FONT,"Segoe UI");
+   ObjectSetString(0,name,OBJPROP_FONT,font);
    ObjectSetInteger(0,name,OBJPROP_FONTSIZE,8);
-   ObjectSetInteger(0,name,OBJPROP_COLOR,C_ACCENT);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
    ObjectSetInteger(0,name,OBJPROP_BGCOLOR,C_BUTTON);
    ObjectSetInteger(0,name,OBJPROP_BORDER_COLOR,C_EDGE);
    ObjectSetInteger(0,name,OBJPROP_STATE,false);
@@ -255,21 +371,135 @@ string Signed(const double v) { return((v>=0 ? "+" : "")+DoubleToString(v,2)); }
 
 void Render()
   {
+   // Objects draw in creation order, so the grip is made again after the background.
    ObjectsDeleteAll(0,PFX);
-   int h=TOP+ROWS*ROW_H+58;
-   Box("bg",0,0,W,h,C_BG,C_EDGE);
-   Text("title",16,12,"CURRENCY SCANNER",C_TEXT,11,"Segoe UI Semibold");
-   Text("hint",16,34,"Strong against weak, room left to move, cheap to trade",C_DIM,8);
+   ObjectsDeleteAll(0,PFX_MOVE);
+   Origin();
+   ArrayInitialize(g_rowPair,-1);
+   int rows[],passing=0,n=0;
+   if(g_ready>=24)
+      n=ListRows(rows,passing);
 
    // Hidden markers read by the test harness.
    Text("state",0,0,(g_ready>=24) ? "ready" : "loading",C_BG,1);
    ObjectSetInteger(0,PFX+"state",OBJPROP_TIMEFRAMES,OBJ_NO_PERIODS);
+   Text("top",0,0,(passing>0) ? CS_PAIR[rows[0]] : "",C_BG,1);
+   ObjectSetInteger(0,PFX+"top",OBJPROP_TIMEFRAMES,OBJ_NO_PERIODS);
+
+   if(g_mode==MODE_CLOSED)
+      RenderTab(passing);
+   else
+      if(g_mode==MODE_MIN)
+         RenderStrip(rows,passing);
+      else
+         RenderOpen(rows,n,passing);
+   MoveHandle();
+   ChartRedraw();
+  }
+
+// Minimize or expand, corner, close: right to left along the top edge, with the move grip before
+// them. Buttons draw only ANSI text, so the icons are small boxes; a click on one reaches the
+// handler with the button's name as its prefix.
+int Controls(const int w,const int y)
+  {
+   int x=w-10-22;
+   Button("btn.close",x,y,22,"x","Segoe UI",C_DIM);
+   ObjectSetString(0,PFX+"btn.close",OBJPROP_TOOLTIP,"Close to a small tab");
+   x-=24;
+   Button("btn.corner",x,y,22,"","Segoe UI",C_DIM);
+   ObjectSetString(0,PFX+"btn.corner",OBJPROP_TOOLTIP,"Move to the next corner");
+   int next=(g_corner<0) ? 0 : (g_corner+1)%4;
+   Box("btn.corner.frame",x+5,y+4,12,10,C_BUTTON,C_DIM);
+   Box("btn.corner.spot",x+5+((next==1 || next==2) ? 6 : 0),y+4+((next>=2) ? 5 : 0),6,5,C_DIM,C_DIM);
+   x-=24;
+   if(g_mode==MODE_OPEN)
+     {
+      Button("btn.min",x,y,22,"","Segoe UI",C_DIM);
+      ObjectSetString(0,PFX+"btn.min",OBJPROP_TOOLTIP,"Minimize to one line");
+      Box("btn.min.bar",x+6,y+12,10,2,C_DIM,C_DIM);
+     }
+   else
+     {
+      Button("btn.max",x,y,22,"","Segoe UI",C_DIM);
+      ObjectSetString(0,PFX+"btn.max",OBJPROP_TOOLTIP,"Expand the panel");
+      Box("btn.max.frame",x+6,y+4,10,10,C_BUTTON,C_DIM);
+     }
+   return(x-26);
+  }
+
+// Centre of the grip, just left of the three buttons that Controls draws.
+int GripX() { return(PanelW()-10-22-24-24-14); }
+int GripY() { return((g_mode==MODE_OPEN) ? 19 : 15); }
+
+// A selected label can be dragged by its anchor point; OnChartEvent moves the panel where it is dropped.
+void MoveHandle()
+  {
+   string name=PFX_MOVE;
+   if(g_mode==MODE_CLOSED)
+     {
+      ObjectDelete(0,name);
+      return;
+     }
+   int x=GripX(),y=GripY();
+   if(ObjectFind(0,name)<0)
+      ObjectCreate(0,name,OBJ_LABEL,0,0,0);
+   ObjectSetInteger(0,name,OBJPROP_CORNER,g_right ? CORNER_RIGHT_UPPER : CORNER_LEFT_UPPER);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,DistanceX(x));
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,g_oy+y);
+   ObjectSetInteger(0,name,OBJPROP_ANCHOR,ANCHOR_CENTER);
+   ObjectSetString(0,name,OBJPROP_TEXT,":::");
+   ObjectSetString(0,name,OBJPROP_FONT,"Segoe UI Semibold");
+   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,10);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,C_DIM);
+   ObjectSetString(0,name,OBJPROP_TOOLTIP,"Drag to move the panel");
+   ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+   ObjectSetInteger(0,name,OBJPROP_BACK,false);
+   ObjectSetInteger(0,name,OBJPROP_SELECTABLE,true);
+   ObjectSetInteger(0,name,OBJPROP_SELECTED,true);
+   ObjectSetInteger(0,name,OBJPROP_ZORDER,20);
+  }
+
+void RenderTab(const int passing)
+  {
+   string text=(g_ready<24) ? "Scanner ..." : ((passing>0) ? StringFormat("Scanner  %d",passing) : "Scanner");
+   Button("btn.tab",0,0,W_TAB,text,"Segoe UI Semibold",(passing>0) ? C_UP : C_ACCENT,H_TAB);
+   ObjectSetString(0,PFX+"btn.tab",OBJPROP_TOOLTIP,"Open the currency scanner");
+  }
+
+// One line: the best pairs that pass, each clickable like the shortlist rows.
+void RenderStrip(const int &rows[],const int passing)
+  {
+   Box("bg",0,0,W_MIN,H_MIN,C_BG,C_EDGE);
+   Text("title",12,7,"SCANNER",C_TEXT,9,"Segoe UI Semibold");
+   int right=Controls(W_MIN,6);
+   int x=86;
+   if(g_ready<24)
+      Text("none",x,8,StringFormat("loading history %d/28",g_ready),C_DIM,8);
+   else
+      if(passing==0)
+         Text("none",x,8,"no pair passes now",C_DIM,8);
+   for(int k=0; k<passing && k<4 && x+110<right; k++)
+     {
+      int p=rows[k];
+      string id="r"+IntegerToString(k);
+      Text(id+".pair",x,7,CS_PAIR[p],C_TEXT,9,"Segoe UI Semibold");
+      Text(id+".side",x+54,7,g_x[p].bias>0 ? "BUY" : "SELL",g_x[p].bias>0 ? C_UP : C_DOWN,9,"Segoe UI Semibold");
+      g_rowPair[k]=p;
+      x+=112;
+     }
+  }
+
+void RenderOpen(const int &rows[],const int n,const int passing)
+  {
+   Box("bg",0,0,W,H_OPEN,C_BG,C_EDGE);
+   Text("title",16,12,"CURRENCY SCANNER",C_TEXT,11,"Segoe UI Semibold");
+   Text("hint",16,34,"Strong against weak, room left to move, cheap to trade",C_DIM,8);
+   Controls(W,10);
 
    if(g_ready<24)
      {
       Text("loading",16,TOP,StringFormat("Loading history: %d of 28 pairs ready...",g_ready),C_TEXT,10);
       Status();
-      ChartRedraw();
       return;
      }
 
@@ -311,15 +541,12 @@ void Render()
    Box("split",404,60,1,ROWS*ROW_H+32,C_EDGE,C_EDGE);
 
    // Right: the shortlist, then the pairs with a bias that a filter stopped.
-   int rows[],passing=0;
-   int n=ListRows(rows,passing);
    Text("rh",422,60,"SHORTLIST",C_DIM,8,"Segoe UI Semibold");
    Text("rhr",W-16,60,"ranked by efficiency x ATR ratio",C_DIM,8,"Segoe UI",ANCHOR_RIGHT_UPPER);
    string heads[8]= {"Pair","Side","Effic.","ATR x","Range","Cost","Brick",""};
    int cols[8]= {422,494,544,596,646,700,752,800};
    for(int k=0; k<7; k++)
       Text("rc"+IntegerToString(k),cols[k],74,heads[k],C_DIM,8);
-   ArrayInitialize(g_rowPair,-1);
    int line=0;
    if(passing==0)
       Text("none",422,TOP+2,(n==0) ? "No pair has a bias now: strong and weak disagree between 5 days and today." : "No pair passes the filters now.",C_DIM,8);
@@ -355,9 +582,6 @@ void Render()
          Text(id+".why",cols[7],y+2,g_x[p].why,C_DOWN,8);
       line++;
      }
-   string top=(passing>0) ? CS_PAIR[rows[0]] : "";
-   Text("top",0,0,top,C_BG,1);
-   ObjectSetInteger(0,PFX+"top",OBJPROP_TIMEFRAMES,OBJ_NO_PERIODS);
 
    int fy=TOP+ROWS*ROW_H+8;
    Box("foot",16,fy-4,W-32,1,C_EDGE,C_EDGE);
@@ -367,11 +591,12 @@ void Render()
    Text("f3",16,fy+20,StringFormat("Open builds the pair's Mean Renko chart (M%d)",RenkoPeriod),C_DIM,8);
    Text("f4",422,fy+20,"A filter for what to look at, not an entry signal",C_DIM,8);
    Status();
-   ChartRedraw();
   }
 
 void Status()
   {
+   if(g_mode!=MODE_OPEN)
+      return;
    string s;
    if(g_ready<24)
       s="waiting for history";
@@ -380,7 +605,7 @@ void Status()
       int left=(int)MathMax(0,MathMax(5,RefreshSeconds)-(int)((GetTickCount()-g_lastCompute)/1000));
       s=StringFormat("%s server  |  next update in %ds",TimeToString(TimeCurrent(),TIME_MINUTES),left);
      }
-   Text("status",W-16,14,s,C_DIM,8,"Segoe UI",ANCHOR_RIGHT_UPPER);
+   Text("status",W-120,14,s,C_DIM,8,"Segoe UI",ANCHOR_RIGHT_UPPER);
    Text("note",W-16,34,g_note,C_ACCENT,8,"Segoe UI",ANCHOR_RIGHT_UPPER);
    ChartRedraw();
   }
@@ -530,6 +755,55 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
         }
       if(pick>=0)
          OpenPair(pick);
+      return;
+     }
+   if(id==CHARTEVENT_OBJECT_CLICK && StringFind(sparam,PFX+"btn.")==0)
+     {
+      if(ObjectGetInteger(0,sparam,OBJPROP_TYPE)==OBJ_BUTTON)
+         ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
+      string b=StringSubstr(sparam,StringLen(PFX)+4);
+      if(StringFind(b,"min")==0)
+         SetMode(MODE_MIN);
+      if(StringFind(b,"max")==0 || b=="tab")
+         SetMode(MODE_OPEN);
+      if(b=="close")
+         SetMode(MODE_CLOSED);
+      if(StringFind(b,"corner")==0)
+         NextCorner();
+      return;
+     }
+   if(id==CHARTEVENT_OBJECT_DRAG && sparam==PFX_MOVE)
+     {
+      // The grip keeps the panel's anchoring while dragged, so its distance converts back the same way.
+      int gx=(int)ObjectGetInteger(0,PFX_MOVE,OBJPROP_XDISTANCE),gy=(int)ObjectGetInteger(0,PFX_MOVE,OBJPROP_YDISTANCE);
+      if(g_right)
+         MoveTo(gx-(PanelW()-GripX()),gy-GripY(),true);
+      else
+         MoveTo(gx-GripX(),gy-GripY());
+      return;
+     }
+   // Scrolling and zooming fire this event too; only a new window size moves the panel.
+   if(id==CHARTEVENT_CHART_CHANGE)
+     {
+      int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS),ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS,0);
+      if(cw!=g_cw || ch!=g_ch)
+         Render();
+      return;
+     }
+   if(id==CHARTEVENT_CUSTOM+EVENT_UI)
+     {
+      if(sparam=="min")
+         SetMode(MODE_MIN);
+      if(sparam=="max")
+         SetMode(MODE_OPEN);
+      if(sparam=="close")
+         SetMode(MODE_CLOSED);
+      if(sparam=="corner")
+         NextCorner();
+      if(sparam=="move")
+         MoveTo((int)lparam,(int)dparam);
+      if(sparam=="moveright")
+         MoveTo((int)lparam,(int)dparam,true);
      }
   }
 //+------------------------------------------------------------------+

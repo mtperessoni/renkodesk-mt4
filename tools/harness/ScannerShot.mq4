@@ -2,8 +2,9 @@
 //|                                                  ScannerShot.mq4 |
 //| Harness script for the MRScanner profile: waits for the panel,    |
 //| saves a screenshot, asks it to open the top pair, waits for the   |
-//| Mean Renko chart, saves screenshots of it and of the panel, writes|
-//| MQL4\Files\ScannerShot.txt and closes the terminal.               |
+//| Mean Renko chart, saves screenshots of it and of the panel, then  |
+//| drives the panel's controls (event 7402) and saves each state.    |
+//| Writes MQL4\Files\ScannerShot.txt and closes the terminal.        |
 //| Copy it to MQL4\Scripts of the portable terminal; not deployed.   |
 //+------------------------------------------------------------------+
 #property strict
@@ -40,7 +41,9 @@ void Shot(const long chart,const string file)
   {
    ChartRedraw(chart);
    Sleep(1500);
-   bool ok=ChartScreenShot(chart,file,1280,720,ALIGN_LEFT);
+   // At the chart's own size: the panel places itself from that size, so a fixed-size shot would crop it.
+   int w=(int)ChartGetInteger(chart,CHART_WIDTH_IN_PIXELS),h=(int)ChartGetInteger(chart,CHART_HEIGHT_IN_PIXELS,0);
+   bool ok=ChartScreenShot(chart,file,(w>=600) ? w : 1280,(h>=300) ? h+40 : 720,ALIGN_LEFT);
    Line(StringFormat("screenshot %s: %s",file,ok ? "saved" : "failed, error "+IntegerToString(GetLastError())));
   }
 
@@ -101,7 +104,48 @@ void OnStart()
    Shot(off,"renko.png");
    Line("panel status: "+Get(sc,"CurrencyScanner.status"));
    Shot(sc,"scanner-open.png");
+
+   // The panel's controls, through the same functions their buttons call. State is mode;corner;x;y.
+   // The renko chart now has the front, which shrinks the others in a hidden terminal.
+   ChartSetInteger(sc,CHART_BRING_TO_TOP,true);
+   Sleep(2000);
+   Line("state at start "+Get(sc,"CurrencyScannerState"));
+   Ui(sc,"corner");
+   Shot(sc,"scanner-corner.png");
+   Ui(sc,"min");
+   Ui(sc,"corner");
+   Shot(sc,"scanner-min-bottom.png");
+   Ui(sc,"corner");
+   Ui(sc,"corner");
+   Ui(sc,"corner");
+   Shot(sc,"scanner-min.png");
+   ChartSetSymbolPeriod(sc,"EURUSD",PERIOD_H4);
+   Sleep(8000);
+   Line(StringFormat("after switching to H4: period %d, state %s, strip %s, panel %s, first pair %s",ChartPeriod(sc),Get(sc,"CurrencyScannerState"),
+                     (ObjectFind(sc,"CurrencyScanner.btn.max")>=0) ? "shown" : "missing",Get(sc,"CurrencyScanner.state"),
+                     Get(sc,"CurrencyScanner.r0.pair")+Get(sc,"CurrencyScanner.none")));
+   Shot(sc,"scanner-min-h4.png");
+   Ui(sc,"close");
+   Line("tab text: "+Get(sc,"CurrencyScanner.btn.tab"));
+   Shot(sc,"scanner-closed.png");
+   Ui(sc,"max");
+   Ui(sc,"move",200,150);
+   Shot(sc,"scanner-moved.png");
+   Ui(sc,"moveright",40,300);
+   Shot(sc,"scanner-moved-right.png");
+   Ui(sc,"corner");
+   Line("panel status after H4: "+Get(sc,"CurrencyScanner.status"));
    Finish();
+  }
+
+void Ui(const long chart,const string command,const long x=0,const double y=0)
+  {
+   EventChartCustom(chart,7402,x,y,command);
+   Sleep(2500);
+   Line(StringFormat("ui %s -> state %s, chart %dx%d, panel %d,%d from the %s",command,Get(chart,"CurrencyScannerState"),
+                     ChartGetInteger(chart,CHART_WIDTH_IN_PIXELS),ChartGetInteger(chart,CHART_HEIGHT_IN_PIXELS,0),
+                     ObjectGetInteger(chart,"CurrencyScanner.bg",OBJPROP_XDISTANCE),ObjectGetInteger(chart,"CurrencyScanner.bg",OBJPROP_YDISTANCE),
+                     (ObjectGetInteger(chart,"CurrencyScanner.bg",OBJPROP_CORNER)==CORNER_RIGHT_UPPER) ? "right" : "left"));
   }
 
 // A screenshot taken just before the close can be lost, so the close waits a few seconds.
