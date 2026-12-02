@@ -17,6 +17,7 @@ As of 2 December 2026.
 | Portable test harness scripts | `tools/harness/README.md` |
 | CurrencyScanner panel, with one-click renko, minimize, corners, drag and close | [../indicators/currency-scanner.md](../indicators/currency-scanner.md) |
 | Currency strength study and its results | [../research/currency-study-2026-12.md](../research/currency-study-2026-12.md) |
+| ATR ratio by hour of day: tested, panel unchanged | [../research/atr-by-hour-2026-12.md](../research/atr-by-hour-2026-12.md) |
 
 Last verified on 1 December 2026:
 - engine test 125/125;
@@ -29,6 +30,8 @@ Last verified on 2 December 2026:
 - end to end in the portable terminal: panel ready, EURJPY opened from a clean state (template,
   builder, 1000 bricks, offline M63), screenshots in `docs/images/`;
 - engine test 233/233 (Mean Renko cases unchanged, classic Renko added);
+- strength test 328/328; hourly study runs at 1, 2 and 4 h plus Asia verified by
+  `strength-check.js` with no difference;
 - classic Renko EURUSD M64 and Mean Renko M63 built, restarted and resumed: `no-repaint.js` and
   `brick-check.js` clean on 1078 and 1212 closed bricks.
 

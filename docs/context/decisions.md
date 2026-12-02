@@ -53,6 +53,10 @@ Each line: the decision, then why. Reopen one only with a new reason.
 - **The scanner panel's place and mode are saved in a hidden label on the chart**, so they
   survive timeframe changes and restarts, and are forgotten only when the indicator is removed.
   On the right it anchors to the right edge, because the price scale's width cannot be read.
+- **The scanner's ATR ratio stays against the last 120 H1 bars.** Against the same clock hours
+  of 10 or 20 earlier days, the top 5 moved no more at 1, 2 or 4 hours, and less in New York
+  ([../research/atr-by-hour-2026-12.md](../research/atr-by-hour-2026-12.md)). Read its order,
+  not a threshold: its level follows the clock.
 - **Classic Renko is a brick type of the same builder**, not a second indicator, so it keeps the
   file, volume, restart and no-repaint rules. Its type is header field 8, which old files hold
   as 0 (Mean Renko), so existing charts are not rebuilt. Reversal takes two bricks, and wicks show

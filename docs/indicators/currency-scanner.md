@@ -51,7 +51,7 @@ Passing pairs are ranked by **Effic. × ATR x**:
 | Column | Meaning |
 |---|---|
 | Effic. | Efficiency of the last 12 H1 bars: net move divided by the path travelled, 0 to 1. |
-| ATR x | Recent H1 ATR (6 bars) over the long H1 ATR (120 bars). Above 1, the pair is livelier than usual. |
+| ATR x | Recent H1 ATR (6 bars) over the long H1 ATR (120 bars). Compare pairs with each other, not with 1: the value follows the clock (mean 0.88 at 10:00 server, 1.26 at 18:00), and the ranking works better this way than against the same hours of earlier days ([../research/atr-by-hour-2026-12.md](../research/atr-by-hour-2026-12.md)). |
 | Brick | Suggested brick: 0.25 × the 24-bar H1 ATR, rounded to 0.2 pip, at least 1 pip. |
 
 Below the shortlist, "Bias, but filtered out" lists the pairs with a bias that failed a filter,

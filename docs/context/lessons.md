@@ -28,6 +28,11 @@ in [../development.md](../development.md#test-harness).
 - **Measure in the right unit before calling something useless.** The scanner's activity rank
   showed no lift in recent-ATR units and a clear one (t 3.25) in the pair's normal ATR. Both
   are true: they answer different questions.
+- **A bias in a measure can be the signal.** The ATR ratio's time-of-day drift looked like an
+  error; correcting it ranked the pairs worse, because a pair lively in its session stays so.
+  Test the correction before shipping it.
+- **Keys of a CSV summary must not hold commas**, and a paired count of "ahead" needs a
+  tolerance: two rankings that pick the same pairs differ only by rounding.
 - **Split a profitable-looking result by trade, session and month.** The currency shortlist's
   +3.3 pips per trade came from five trades and from the 10:00 session.
 

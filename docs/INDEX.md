@@ -39,3 +39,4 @@ Each page answers one question. Start with the line that matches what you need.
 - [research/volume-on-renko.md](research/volume-on-renko.md): which volume indicators make sense on Mean Renko.
 - [research/backtest-2026-12.md](research/backtest-2026-12.md): how often context, flow and direction readings were right, and the setup's result after costs.
 - [research/currency-study-2026-12.md](research/currency-study-2026-12.md): whether the currency-strength filter finds the pairs that move and calls their direction.
+- [research/atr-by-hour-2026-12.md](research/atr-by-hour-2026-12.md): whether an ATR ratio against the same hours of earlier days ranks the pairs better (no), and how to read ATR x by hour.
