@@ -1,6 +1,6 @@
 # Status
 
-As of 2 December 2026.
+As of 8 December 2026.
 
 ## Done
 
@@ -18,6 +18,7 @@ As of 2 December 2026.
 | CurrencyScanner panel, with one-click renko, minimize, corners, drag and close | [../indicators/currency-scanner.md](../indicators/currency-scanner.md) |
 | Currency strength study and its results | [../research/currency-study-2026-12.md](../research/currency-study-2026-12.md) |
 | ATR ratio by hour of day: tested, panel unchanged | [../research/atr-by-hour-2026-12.md](../research/atr-by-hour-2026-12.md) |
+| TrendMA (EMAs, VWAP, VWMA, trailing line, score), TrendHisto and VwapVwma; reading aids, no edge claimed | [../indicators/trend-ma.md](../indicators/trend-ma.md), [../indicators/trend-histo.md](../indicators/trend-histo.md), [../indicators/vwap-vwma.md](../indicators/vwap-vwma.md) |
 
 Last verified on 1 December 2026:
 - engine test 125/125;
@@ -34,6 +35,11 @@ Last verified on 2 December 2026:
   `strength-check.js` with no difference;
 - classic Renko EURUSD M64 and Mean Renko M63 built, restarted and resumed: `no-repaint.js` and
   `brick-check.js` clean on 1078 and 1212 closed bricks.
+
+Last verified on 8 December 2026:
+- TrendMA, VwapVwma and TrendHisto match `tools/trend-check.js` to 5e-11 on every column, on EURUSD
+  M1 (65,000 bars), M15 and renko M66, including 241 to 1063 buy arrows per chart;
+- everything compiled with 0 errors and 0 warnings and deployed to the owner's terminal.
 
 ## Published
 

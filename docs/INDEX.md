@@ -16,6 +16,9 @@ Each page answers one question. Start with the line that matches what you need.
 - [indicators/volume-flow.md](indicators/volume-flow.md): the VolumeFlow (VFI) indicator for time and renko charts.
 - [indicators/volume-zone.md](indicators/volume-zone.md): the VolumeZone (VZO) oscillator, with overbought and oversold zones.
 - [indicators/tick-delta.md](indicators/tick-delta.md): TickDelta, buying minus selling volume per bar or brick.
+- [indicators/trend-ma.md](indicators/trend-ma.md): TrendMA, four EMAs, VWAP, VWMA and a trailing line on the price chart, with a -6 to +6 score and arrows.
+- [indicators/trend-histo.md](indicators/trend-histo.md): TrendHisto, the MACD-style histogram of the EMAs in bricks, with signal dots.
+- [indicators/vwap-vwma.md](indicators/vwap-vwma.md): VwapVwma, a configurable VWAP (daily, weekly, monthly, rolling, bands) and two VWMAs.
 - [indicators/currency-scanner.md](indicators/currency-scanner.md): the CurrencyScanner panel: strongest and weakest currencies, the pairs worth opening, one-click renko.
 
 ## Trading

@@ -13,6 +13,11 @@
 | `mql4/Indicators/VolumeFlow.mq4` | The VFI indicator ([indicators/volume-flow.md](indicators/volume-flow.md)). |
 | `mql4/Indicators/VolumeZone.mq4` | The VZO indicator ([indicators/volume-zone.md](indicators/volume-zone.md)). |
 | `mql4/Indicators/TickDelta.mq4` | The delta indicator ([indicators/tick-delta.md](indicators/tick-delta.md)). |
+| `mql4/Indicators/TrendMA.mq4` | EMAs, VWAP, VWMA, trailing line and score on the price chart ([indicators/trend-ma.md](indicators/trend-ma.md)). |
+| `mql4/Indicators/TrendHisto.mq4` | The EMA histogram in bricks, in a sub-window ([indicators/trend-histo.md](indicators/trend-histo.md)). |
+| `mql4/Indicators/VwapVwma.mq4` | A configurable VWAP and two VWMAs ([indicators/vwap-vwma.md](indicators/vwap-vwma.md)). |
+| `mql4/Include/Trend/Common.mqh` | Price sources, the VWAP anchors, the VWMA and the brick-size estimate, shared by the three trend indicators. |
+| `mql4/Scripts/TrendDump.mq4` | Writes the bars and the values of the three trend indicators of each chart that carries one, for `tools/trend-check.js`. |
 | `mql4/Scripts/VolumeDump.mq4` | Writes the bars and the VolumeFlow, VolumeZone and TickDelta values of each chart that carries one of them, for `tools/volume-check.js`. |
 | `mql4/Scripts/MeanRenkoStudy.mq4` | The backtest of readings and setup ([research/backtest-2026-12.md](research/backtest-2026-12.md)). |
 | `mql4/Include/CurrencyStrength/` | `Strength.mqh` (scores, bias, filters, brick) and `Market.mqh` (reads a pair), shared by the panel and the study. |
@@ -41,6 +46,7 @@ It copies `mql4\` and compiles every program. It fails unless all of them have 0
 | No repaint | Copy the `.hst` files, restart, then `node tools/no-repaint.js <copy folder>`. |
 | Brick rules on a file | `node tools/brick-check.js EURUSD64.hst ...` checks every closed brick against the rules of its `BrickType`. |
 | Classic Renko end to end | Profile `classic` plus `tools/harness/ClassicShot.mq4`, phase 1, copy the `.hst` files, phase 2, then `no-repaint.js` and `brick-check.js` ([README](../tools/harness/README.md)). |
+| Trend indicators | Profile `trend` plus `TrendDump` ([README](../tools/harness/README.md)), then `node tools/trend-check.js Trend_<SYM>_<PERIOD>.csv...`. It recomputes the EMAs, VWAP, VWMA, trailing line, arrows and histogram, and fails on any difference above 1e-7. |
 | Strength cases | Run `CurrencyStrengthTest`, then read `MQL4\Files\CurrencyStrengthTest.txt`. |
 | Currency study | `node tools/strength-check.js <rows.csv> <summary.csv>` recomputes every number of a `CurrencyStudy` run. |
 | Scanner end to end | Profile `scanner` plus `tools/harness/ScannerShot.mq4` ([README](../tools/harness/README.md)). |
