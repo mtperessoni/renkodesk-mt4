@@ -11,6 +11,7 @@ they work around are listed in [../../docs/development.md](../../docs/developmen
 | `ScannerShot.mq4` | Script for the `MRScanner` profile: screenshots the panel, opens the top pair, screenshots the renko chart, then drives the panel's controls (corners, minimize, timeframe change, close, move) through event 7402 and screenshots each state. Not deployed; copy it to `MQL4\Scripts` |
 | `ClassicShot.mq4` | Script for the `MRClassic` profile, run around a restart: asks each builder to open its offline chart (M64 classic, M63 Mean Renko), logs the last bricks, screenshots both, and in phase 1 closes the terminal so it saves the profile. Not deployed; copy it to `MQL4\Scripts` |
 | `RestartCheck.mq4` | Script for the `MRScanner` profile, run around a restart. Phase 1 opens pairs through the scanner, minimizes the panel to the bottom right, logs the charts and closes the terminal so it saves the profile. Phase 2 logs the panels and charts after the restart. Not deployed; copy it to `MQL4\Scripts` |
+| `TrendShot.mq4` | Script for the `MRTrend` profile: removes VwapVwma and TrendHisto from the renko chart, logs TrendMA's label and saves a wide and a close screenshot. Not deployed; copy it to `MQL4\Scripts` |
 | `m1-holes.js` | Lists holes in M1 history files. Run it before any backtest |
 | `trade-stats.js` | Gross pips, t, net at several costs and percentiles from the study's trades file |
 
@@ -57,6 +58,10 @@ node tools\trend-check.js "$P\MQL4\Files\Trend_EURUSD_1.csv" "$P\MQL4\Files\Tren
 
 The first run builds the M66 renko file, and the offline chart may open before it exists. If
 `Trend_EURUSD_66.csv` has no bars, run it again.
+
+For the screenshots, copy `TrendShot.mq4` to `MQL4\Scripts`, compile it, and run a `shot.ini` with
+`Script=TrendShot` the same way (`-File TrendShot.txt -Marker END`). It removes indicators from
+the chart, so run it after the dump. The PNGs land in `MQL4\Files`.
 
 ## Example: the currency scanner
 

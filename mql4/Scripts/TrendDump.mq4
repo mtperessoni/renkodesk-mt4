@@ -50,7 +50,8 @@ bool DumpOnce(const string sym,const int period)
    int got=CopyRates(sym,period,0,bars,r);
    int digits=(int)MarketInfo(sym,MODE_DIGITS);
    FileWriteString(h,"time,open,high,low,close,volume,point,"
-                     "ema14,ema21,ema100,ema200,vwap,vwma,trailup,traildn,buy,sell,"
+                     "g3,g5,g8,g10,g12,g15,g30,g35,g40,g45,g50,g60,"
+                     "border,ema200,ema100,vwap,ema21,ema14,vwma,buy,sell,"
                      "vv_vwap,vv_up,vv_dn,vv_vwma1,vv_vwma2,"
                      "hist,macro,hbuy,hsell\r\n");
    for(int s=got-1; s>=1; s--)
@@ -64,7 +65,7 @@ bool DumpOnce(const string sym,const int period)
                                DoubleToString(r[s].open,digits),DoubleToString(r[s].high,digits),
                                DoubleToString(r[s].low,digits),DoubleToString(r[s].close,digits),
                                r[s].tick_volume,DoubleToString(MarketInfo(sym,MODE_POINT),digits+2));
-      for(int b=0; b<10; b++)
+      for(int b=0; b<21; b++)
          line+=","+Cell(iCustom(sym,period,"TrendMA",b,s),10);
       for(int b=0; b<5; b++)
          line+=","+Cell(iCustom(sym,period,"VwapVwma",b,s),10);

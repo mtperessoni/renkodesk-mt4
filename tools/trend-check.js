@@ -55,45 +55,52 @@ function vwapRef(bars) {
   });
 }
 
+const GMMA = [3, 5, 8, 10, 12, 15, 30, 35, 40, 45, 50, 60];
+
+const bodyUnit = (bars, i, n) => {
+  const from = Math.max(0, i - n + 1);
+  let s = 0;
+  for (let k = from; k <= i; k++) s += Math.abs(bars[k].c - bars[k].o);
+  const u = s / (i - from + 1);
+  return u > 0 ? u : bars[i].point;
+};
+
+// Default inputs: pullback arrows, 6 bricks back, widening over 3 bars required, VWAP not required.
 function trendMaRef(bars) {
   const e14 = ema(bars, 14), e21 = ema(bars, 21), e100 = ema(bars, 100), e200 = ema(bars, 200);
+  const g = GMMA.map((len) => ema(bars, len));
   const vwap = vwapRef(bars).map((x) => (x ? x.vwap : null));
   const vwma = vwmaRef(bars, 21, price.close);
-  const n = bars.length;
-  const atr = [], fu = [], fd = [], dir = [], score = [];
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const b = bars[i];
-    let tr = b.h - b.l;
-    if (i > 0) {
-      tr = Math.max(tr, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c));
-      atr[i] = (atr[i - 1] * 9 + tr) / 10;
-    } else atr[i] = tr;
-    const mid = e21[i];
-    const up = mid - 2 * atr[i], dn = mid + 2 * atr[i];
-    if (i === 0) { fu[i] = up; fd[i] = dn; dir[i] = 1; } else {
-      fu[i] = bars[i - 1].c > fu[i - 1] ? Math.max(up, fu[i - 1]) : up;
-      fd[i] = bars[i - 1].c < fd[i - 1] ? Math.min(dn, fd[i - 1]) : dn;
-      dir[i] = dir[i - 1];
-      if (dir[i - 1] < 0 && b.c > fd[i - 1]) dir[i] = 1;
-      else if (dir[i - 1] > 0 && b.c < fu[i - 1]) dir[i] = -1;
+  const longWidth = (i) => {
+    const v = g.slice(6).map((e) => e[i]);
+    return Math.max(...v) - Math.min(...v);
+  };
+  const up = (b) => b.c > b.o, down = (b) => b.c < b.o;
+  const pulled = (i, buy) => {
+    for (let k = i - 6; k < i; k++) {
+      if (k < 0) continue;
+      if (buy && down(bars[k]) && bars[k].c <= e14[k]) return true;
+      if (!buy && up(bars[k]) && bars[k].c >= e14[k]) return true;
     }
-    let s = sign(e14[i], e21[i]) + sign(e21[i], e100[i]) + sign(e100[i], e200[i]) + dir[i];
-    if (vwap[i] !== null) s += sign(b.c, vwap[i]);
-    if (vwma[i] !== null) s += sign(b.c, vwma[i]);
-    score[i] = s;
-    const row = {
-      ema14: e14[i], ema21: e21[i], ema100: e100[i], ema200: e200[i], vwap: vwap[i], vwma: vwma[i],
-      trailup: i >= 10 && dir[i] > 0 ? fu[i] : null, traildn: i >= 10 && dir[i] < 0 ? fd[i] : null,
+    return false;
+  };
+  return bars.map((b, i) => {
+    const s = g.slice(0, 6).map((e) => e[i]), l = g.slice(6).map((e) => e[i]);
+    const side = Math.min(...s) > Math.max(...l) ? 1 : Math.max(...s) < Math.min(...l) ? -1 : 0;
+    const widening = i >= 3 && Math.max(...l) - Math.min(...l) > longWidth(i - 3);
+    const regime = side * (widening ? 2 : 1);
+    const row = Object.fromEntries(GMMA.map((len, k) => [`g${len}`, g[k][i]]));
+    Object.assign(row, {
+      border: vwma[i], ema200: e200[i], ema100: e100[i], vwap: vwap[i], ema21: e21[i], ema14: e14[i], vwma: vwma[i],
       buy: null, sell: null,
-    };
+    });
     if (i >= 200) {
-      if (score[i] >= 5 && score[i - 1] < 5) row.buy = b.l - 0.5 * atr[i];
-      if (score[i] <= -5 && score[i - 1] > -5) row.sell = b.h + 0.5 * atr[i];
+      const gap = 0.5 * bodyUnit(bars, i, 100);
+      if (up(b) && down(bars[i - 1]) && e14[i] > e21[i] && b.c > e21[i] && pulled(i, true) && regime === 2) row.buy = b.l - gap;
+      if (down(b) && up(bars[i - 1]) && e14[i] < e21[i] && b.c < e21[i] && pulled(i, false) && regime === -2) row.sell = b.h + gap;
     }
-    out.push(row);
-  }
-  return out;
+    return row;
+  });
 }
 
 function vwapVwmaRef(bars) {
@@ -106,13 +113,7 @@ function vwapVwmaRef(bars) {
 
 function trendHistoRef(bars) {
   const e14 = ema(bars, 14), e21 = ema(bars, 21), e100 = ema(bars, 100), e200 = ema(bars, 200);
-  const unit = (i) => {
-    const from = Math.max(0, i - 99);
-    let s = 0;
-    for (let k = from; k <= i; k++) s += Math.abs(bars[k].c - bars[k].o);
-    const u = s / (i - from + 1);
-    return u > 0 ? u : bars[i].point;
-  };
+  const unit = (i) => bodyUnit(bars, i, 100);
   const raw = [], out = [];
   bars.forEach((b, i) => {
     const u = unit(i), h = (e14[i] - e21[i]) / u;
