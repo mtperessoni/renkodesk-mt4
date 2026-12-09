@@ -1,15 +1,16 @@
 // Writes a test profile into a portable terminal.
-// Usage: node make-profile.js <everyday data folder> <portable folder> <study|verify|scanner|classic>
+// Usage: node make-profile.js <everyday data folder> <portable folder> <study|verify|trend|scanner|classic>
 //   study:  profile MRStudy, one M1 chart per symbol with the quiet builder (2 pips, M66, all M1 history).
 //   verify: profile MRVerify, EURUSD M1 (builder) + M15 + offline M66, each with VolumeFlow, VolumeZone, TickDelta.
+//   trend:  profile MRTrend, the same three charts, each with TrendMA and VwapVwma on the price and TrendHisto below.
 //   scanner: profile MRScanner, EURUSD H1 with the CurrencyScanner panel (it opens pairs with the quiet builder).
 //   classic: profile MRClassic, two EURUSD M1 charts with the quiet builder (2 pips, M1 history): classic Renko M64, Mean Renko M63.
 // The chart header (colours, grid) is copied from the everyday profile's chart01.chr.
 // Every indicator gets explicit color_N lines: without them MT4 draws the plots in black.
 const fs = require("fs");
 const [D, P, mode] = process.argv.slice(2);
-if (!D || !P || !["study", "verify", "scanner", "classic"].includes(mode)) {
-  console.error("usage: node make-profile.js <dataFolder> <portableFolder> <study|verify|scanner|classic>");
+if (!D || !P || !["study", "verify", "trend", "scanner", "classic"].includes(mode)) {
+  console.error("usage: node make-profile.js <dataFolder> <portableFolder> <study|verify|trend|scanner|classic>");
   process.exit(2);
 }
 const src = fs.readFileSync(D + "/profiles/default/chart01.chr", "latin1").split(/\r?\n/);
@@ -32,13 +33,29 @@ const volume = (first) => [
   ...custom(first + 1, "VolumeZone", 30, ["VzoLength=14"], [55295], ["min=-100.00000000", "max=100.00000000"]),
   ...custom(first + 2, "TickDelta", 30, ["Display=0"], [3329330, 255, 2644520, 2302830, 12632256]),
 ];
+// Price-chart indicators (window 0) and the histogram sub-window of the trend set, with their default inputs.
+const mainCustom = (name, inputs, colors) => ["<indicator>", "name=Custom Indicator", "<expert>", `name=${name}`, "flags=339", "window_num=0",
+  "<inputs>", ...inputs, "</inputs>", "</expert>", ...colors.flatMap((c, i) => [`style_${i}=0`, `weight_${i}=2`, `color_${i}=${c}`]),
+  "period_flags=0", "show_data=1", "</indicator>"];
+const trendMain = ["<window>", "height=100", "fixed_height=0", "<indicator>", "name=main", "</indicator>",
+  ...mainCustom("TrendMA", ["FastLength=14", "SlowLength=21", "MidLength=100", "LongLength=200", "ShowVwap=true", "VwapAnchorBy=0", "ResetHour=0",
+    "VwapBars=100", "VwapPrice=5", "ShowVwma=true", "VwmaLength=21", "VwmaPrice=0", "ShowTrail=true", "TrailBase=1", "AtrLength=10",
+    "AtrMultiplier=2.0", "SignalScore=5", "ShowArrows=true", "ShowLabel=true", "AlertPopup=false", "AlertPush=false"],
+    [16776960, 65535, 42495, 16711935, 16748574, 12632256, 65280, 255, 65280, 255]),
+  ...mainCustom("VwapVwma", ["ShowVwap=true", "VwapAnchorBy=0", "ResetHour=0", "VwapBars=100", "VwapPrice=5", "ShowBands=false", "BandMultiplier=1.0",
+    "ShowVwma1=true", "Vwma1Length=21", "ShowVwma2=true", "Vwma2Length=50", "VwmaPrice=0"],
+    [16748574, 11829830, 11829830, 12632256, 9234160]),
+  "</window>"];
+const trendHist = (win) => custom(win, "TrendHisto", 30, ["FastLength=14", "SlowLength=21", "MidLength=100", "LongLength=200", "BrickPoints=0",
+  "UnitBars=100", "MinHist=0.2", "MaxExtension=6.0", "Require200=true", "UseVolume=false", "VolumeBars=20", "AlertPopup=false", "AlertPush=false"],
+  [65280, 25600, 255, 128, 16748574, 16776960, 42495]);
 const scanner = ["<window>", "height=100", "fixed_height=0", "<indicator>", "name=main", "</indicator>", "<indicator>",
   "name=Custom Indicator", "<expert>", "name=CurrencyScanner", "flags=339", "window_num=0", "<inputs>", "BuilderName=MeanRenkoBuilderQuiet",
   "</inputs>", "</expert>", "period_flags=0", "show_data=1", "</indicator>", "</window>"];
 const chart = (i, sym, tf, digits, offline, windows) => ["<chart>", `id=${134261831431300000 + i}`, `symbol=${sym}`,
   `period=${tf}`, "leftpos=0", ...(offline ? ["offline=1"] : []), `digits=${digits}`, `graph=${offline ? 1 : 0}`,
   ...head, ...windows, "</chart>", ""].join("\r\n");
-const name = { study: "MRStudy", verify: "MRVerify", scanner: "MRScanner", classic: "MRClassic" }[mode];
+const name = { study: "MRStudy", verify: "MRVerify", trend: "MRTrend", scanner: "MRScanner", classic: "MRClassic" }[mode];
 const dir = P + "/profiles/" + name;
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir, { recursive: true });
@@ -47,6 +64,10 @@ const charts = mode === "scanner"
   : mode === "classic"
   ? [chart(1, "EURUSD", 1, 5, false, [...main, ...builder(1, { period: 64, max: 1000, type: 1 })]),
      chart(2, "EURUSD", 1, 5, false, [...main, ...builder(1, { period: 63, max: 1000 })])]
+  : mode === "trend"
+  ? [chart(1, "EURUSD", 1, 5, false, [...trendMain, ...builder(1), ...trendHist(2)]),
+     chart(2, "EURUSD", 15, 5, false, [...trendMain, ...trendHist(1)]),
+     chart(3, "EURUSD", 66, 5, true, [...trendMain, ...trendHist(1)])]
   : mode === "verify"
   ? [chart(1, "EURUSD", 1, 5, false, [...main, ...builder(1), ...volume(2)]),
      chart(2, "EURUSD", 15, 5, false, [...main, ...volume(1)]),

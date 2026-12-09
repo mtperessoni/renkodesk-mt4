@@ -6,7 +6,7 @@ they work around are listed in [../../docs/development.md](../../docs/developmen
 | Script | What it does |
 |---|---|
 | `new-portable.ps1` | Copies install, config, templates, MQL4 and history into a scratch folder, then deploys and compiles |
-| `make-profile.js` | Writes the `MRStudy` (four M1 charts with the builder), `MRVerify` (EURUSD M1, M15, M66 with the volume indicators), `MRScanner` (EURUSD H1 with the CurrencyScanner) or `MRClassic` (two EURUSD M1 builders: classic Renko M64, Mean Renko M63) profile |
+| `make-profile.js` | Writes the `MRStudy` (four M1 charts with the builder), `MRVerify` (EURUSD M1, M15, M66 with the volume indicators), `MRTrend` (the same three charts with TrendMA, VwapVwma and TrendHisto), `MRScanner` (EURUSD H1 with the CurrencyScanner) or `MRClassic` (two EURUSD M1 builders: classic Renko M64, Mean Renko M63) profile |
 | `run-portable.ps1` | Starts the terminal hidden with a config, waits for a marker in a result file, lets a script's own `TerminalClose` finish, otherwise stops it by PID |
 | `ScannerShot.mq4` | Script for the `MRScanner` profile: screenshots the panel, opens the top pair, screenshots the renko chart, then drives the panel's controls (corners, minimize, timeframe change, close, move) through event 7402 and screenshots each state. Not deployed; copy it to `MQL4\Scripts` |
 | `ClassicShot.mq4` | Script for the `MRClassic` profile, run around a restart: asks each builder to open its offline chart (M64 classic, M63 Mean Renko), logs the last bricks, screenshots both, and in phase 1 closes the terminal so it saves the profile. Not deployed; copy it to `MQL4\Scripts` |
@@ -45,6 +45,18 @@ Make the `verify` profile, start `VolumeDump` the same way, stop the terminal on
 ```powershell
 node tools\volume-check.js --m1 Volume_EURUSD_1.csv Volume_EURUSD_1.csv Volume_EURUSD_15.csv Volume_EURUSD_66.csv
 ```
+
+## Example: the trend indicators
+
+```powershell
+node tools\harness\make-profile.js $D $P trend
+# trend.ini: [Charts] Profile=MRTrend, [StartUp] Script=TrendDump, Symbol=EURUSD, Period=M1
+powershell -File tools\harness\run-portable.ps1 -Portable $P -Ini trend.ini -File TrendDump.txt -Marker END
+node tools\trend-check.js "$P\MQL4\Files\Trend_EURUSD_1.csv" "$P\MQL4\Files\Trend_EURUSD_15.csv" "$P\MQL4\Files\Trend_EURUSD_66.csv"
+```
+
+The first run builds the M66 renko file, and the offline chart may open before it exists. If
+`Trend_EURUSD_66.csv` has no bars, run it again.
 
 ## Example: the currency scanner
 
