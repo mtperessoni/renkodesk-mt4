@@ -65,7 +65,8 @@ const bodyUnit = (bars, i, n) => {
   return u > 0 ? u : bars[i].point;
 };
 
-// Default inputs: pullback arrows, 6 bricks back, widening over 3 bars required, VWAP not required.
+// TrendDump reads TrendMA with ArrowMode = ARROW_PULLBACK and the other inputs at their defaults:
+// 6 bricks back, widening over 3 bars required, VWAP not required.
 function trendMaRef(bars) {
   const e14 = ema(bars, 14), e21 = ema(bars, 21), e100 = ema(bars, 100), e200 = ema(bars, 200);
   const g = GMMA.map((len) => ema(bars, len));

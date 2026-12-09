@@ -13,6 +13,15 @@ enum VwapAnchor
    ANCHOR_ROLLING  // the last N bars
   };
 
+// TrendMA's arrows. ARROW_NONE is 0 on purpose: charts saved with the old default (0, then the
+// pullback arrows) open with arrows off.
+enum TrendArrowKind
+  {
+   ARROW_NONE,     // no arrows
+   ARROW_PULLBACK, // the brick that resumes the trend after a pullback
+   ARROW_SCORE     // the bar where the score reaches SignalScore
+  };
+
 //+------------------------------------------------------------------+
 double TcPrice(const ENUM_APPLIED_PRICE p,const double o,const double h,const double l,const double c)
   {

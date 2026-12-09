@@ -1,10 +1,13 @@
 //+------------------------------------------------------------------+
 //|                                                    TrendDump.mq4 |
 //| Writes the bars and the TrendMA, VwapVwma and TrendHisto values   |
-//| (default inputs) of every open chart that carries one of them,    |
-//| one CSV per chart, for tools/trend-check.js.                      |
+//| (default inputs, except TrendMA's pullback arrows switched on) of |
+//| every open chart that carries one of them, one CSV per chart,     |
+//| for tools/trend-check.js.                                         |
 //+------------------------------------------------------------------+
 #property strict
+
+#include <Trend/Common.mqh>
 
 string Cell(const double v,const int digits) { return(v==EMPTY_VALUE ? "" : DoubleToString(v,digits)); }
 
@@ -65,8 +68,9 @@ bool DumpOnce(const string sym,const int period)
                                DoubleToString(r[s].open,digits),DoubleToString(r[s].high,digits),
                                DoubleToString(r[s].low,digits),DoubleToString(r[s].close,digits),
                                r[s].tick_volume,DoubleToString(MarketInfo(sym,MODE_POINT),digits+2));
+      // ArrowMode is TrendMA's first input; the arrows are off by default, so switch them on to check them.
       for(int b=0; b<21; b++)
-         line+=","+Cell(iCustom(sym,period,"TrendMA",b,s),10);
+         line+=","+Cell(iCustom(sym,period,"TrendMA",ARROW_PULLBACK,b,s),10);
       for(int b=0; b<5; b++)
          line+=","+Cell(iCustom(sym,period,"VwapVwma",b,s),10);
       line+=","+Cell(Hist(sym,period,s),10);

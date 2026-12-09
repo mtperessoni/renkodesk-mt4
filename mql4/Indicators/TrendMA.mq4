@@ -13,13 +13,7 @@
 
 #include <Trend/Common.mqh>
 
-enum ArrowKind
-  {
-   ARROW_PULLBACK, // the brick that resumes the trend after a pullback
-   ARROW_SCORE,    // the bar where the score reaches SignalScore
-   ARROW_NONE      // no arrows
-  };
-
+input TrendArrowKind     ArrowMode       = ARROW_NONE;    // Arrows: off, pullback resumption or score
 input int                FastLength      = 14;            // Fast EMA length
 input int                SlowLength      = 21;            // Slow EMA length
 input int                MidLength       = 100;           // Mid EMA length
@@ -54,7 +48,6 @@ input bool               ShowGmma        = false;         // Draw the 12 GMMA li
 input color              GmmaShortColor  = clrMediumSeaGreen; // GMMA short group colour (3 to 15)
 input color              GmmaLongColor   = clrIndianRed;  // GMMA long group colour (30 to 60)
 input int                WideningBars    = 3;             // Bars back the long group's width is compared with
-input ArrowKind          ArrowMode       = ARROW_PULLBACK;// What draws an arrow
 input int                PullbackBars    = 6;             // Bricks back a pullback to the fast EMA counts
 input bool               RequireWidening = true;          // Pullback arrows only while the GMMA long group widens
 input bool               RequireVwap     = false;         // Pullback arrows only on the trend side of the VWAP
@@ -279,6 +272,12 @@ void UpdateLabel(const int last,const double &close[])
             SlowLength,MidLength,Mark(TcSign(EmaSlow[last],EmaMid[last])),
             MidLength,LongLength,Mark(TcSign(EmaMid[last],EmaLong[last])),Mark(pVp),Mark(pVw)),clrSilver,9);
 
+   if(ArrowMode==ARROW_NONE)
+     {
+      ObjectDelete(0,LabelSignal);
+      ObjectDelete(0,LabelReason);
+      return;
+     }
    // MT4 cuts a label's text at 63 characters, so the signal and its reason take a line each.
    string txt="ULTIMO SINAL: nenhum nos ultimos 500 tijolos";
    string why="";
