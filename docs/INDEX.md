@@ -16,7 +16,7 @@ Each page answers one question. Start with the line that matches what you need.
 - [indicators/volume-flow.md](indicators/volume-flow.md): the VolumeFlow (VFI) indicator for time and renko charts.
 - [indicators/volume-zone.md](indicators/volume-zone.md): the VolumeZone (VZO) oscillator, with overbought and oversold zones.
 - [indicators/tick-delta.md](indicators/tick-delta.md): TickDelta, buying minus selling volume per bar or brick.
-- [indicators/trend-ma.md](indicators/trend-ma.md): TrendMA, four EMAs, VWAP, VWMA and a trailing line on the price chart, with a -6 to +6 score and arrows.
+- [indicators/trend-ma.md](indicators/trend-ma.md): TrendMA, four EMAs, VWAP and a bordered VWMA on the price chart, a GMMA trend regime and arrows on the brick that resumes the trend.
 - [indicators/trend-histo.md](indicators/trend-histo.md): TrendHisto, the MACD-style histogram of the EMAs in bricks, with signal dots.
 - [indicators/vwap-vwma.md](indicators/vwap-vwma.md): VwapVwma, a configurable VWAP (daily, weekly, monthly, rolling, bands) and two VWMAs.
 - [indicators/currency-scanner.md](indicators/currency-scanner.md): the CurrencyScanner panel: strongest and weakest currencies, the pairs worth opening, one-click renko.
@@ -42,4 +42,5 @@ Each page answers one question. Start with the line that matches what you need.
 - [research/volume-on-renko.md](research/volume-on-renko.md): which volume indicators make sense on Mean Renko.
 - [research/backtest-2026-12.md](research/backtest-2026-12.md): how often context, flow and direction readings were right, and the setup's result after costs.
 - [research/currency-study-2026-12.md](research/currency-study-2026-12.md): whether the currency-strength filter finds the pairs that move and calls their direction.
+- [research/gmma-regime-2026-12.md](research/gmma-regime-2026-12.md): whether the GMMA tells more than EMA 14/21 on renko (as a direction no; as a regime, maybe), exploratory.
 - [research/atr-by-hour-2026-12.md](research/atr-by-hour-2026-12.md): whether an ATR ratio against the same hours of earlier days ranks the pairs better (no), and how to read ATR x by hour.

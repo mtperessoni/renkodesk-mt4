@@ -13,7 +13,7 @@
 | `mql4/Indicators/VolumeFlow.mq4` | The VFI indicator ([indicators/volume-flow.md](indicators/volume-flow.md)). |
 | `mql4/Indicators/VolumeZone.mq4` | The VZO indicator ([indicators/volume-zone.md](indicators/volume-zone.md)). |
 | `mql4/Indicators/TickDelta.mq4` | The delta indicator ([indicators/tick-delta.md](indicators/tick-delta.md)). |
-| `mql4/Indicators/TrendMA.mq4` | EMAs, VWAP, VWMA, trailing line and score on the price chart ([indicators/trend-ma.md](indicators/trend-ma.md)). |
+| `mql4/Indicators/TrendMA.mq4` | EMAs, VWAP, bordered VWMA, GMMA regime and pullback arrows on the price chart ([indicators/trend-ma.md](indicators/trend-ma.md)). |
 | `mql4/Indicators/TrendHisto.mq4` | The EMA histogram in bricks, in a sub-window ([indicators/trend-histo.md](indicators/trend-histo.md)). |
 | `mql4/Indicators/VwapVwma.mq4` | A configurable VWAP and two VWMAs ([indicators/vwap-vwma.md](indicators/vwap-vwma.md)). |
 | `mql4/Include/Trend/Common.mqh` | Price sources, the VWAP anchors, the VWMA and the brick-size estimate, shared by the three trend indicators. |
@@ -46,7 +46,8 @@ It copies `mql4\` and compiles every program. It fails unless all of them have 0
 | No repaint | Copy the `.hst` files, restart, then `node tools/no-repaint.js <copy folder>`. |
 | Brick rules on a file | `node tools/brick-check.js EURUSD64.hst ...` checks every closed brick against the rules of its `BrickType`. |
 | Classic Renko end to end | Profile `classic` plus `tools/harness/ClassicShot.mq4`, phase 1, copy the `.hst` files, phase 2, then `no-repaint.js` and `brick-check.js` ([README](../tools/harness/README.md)). |
-| Trend indicators | Profile `trend` plus `TrendDump` ([README](../tools/harness/README.md)), then `node tools/trend-check.js Trend_<SYM>_<PERIOD>.csv...`. It recomputes the EMAs, VWAP, VWMA, trailing line, arrows and histogram, and fails on any difference above 1e-7. |
+| Trend indicators | Profile `trend` plus `TrendDump` ([README](../tools/harness/README.md)), then `node tools/trend-check.js Trend_<SYM>_<PERIOD>.csv...`. It recomputes the EMAs, GMMA, VWAP, VWMA, arrows and histogram, and fails on any difference above 1e-7. `TrendShot` screenshots the renko chart with TrendMA alone. |
+| GMMA probe | `node tools/gmma-probe.js [H]` with `MT4_HISTORY` set ([research/gmma-regime-2026-12.md](research/gmma-regime-2026-12.md)). |
 | Strength cases | Run `CurrencyStrengthTest`, then read `MQL4\Files\CurrencyStrengthTest.txt`. |
 | Currency study | `node tools/strength-check.js <rows.csv> <summary.csv>` recomputes every number of a `CurrencyStudy` run. |
 | Scanner end to end | Profile `scanner` plus `tools/harness/ScannerShot.mq4` ([README](../tools/harness/README.md)). |

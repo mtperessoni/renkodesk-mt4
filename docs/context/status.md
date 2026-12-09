@@ -18,7 +18,8 @@ As of 8 December 2026.
 | CurrencyScanner panel, with one-click renko, minimize, corners, drag and close | [../indicators/currency-scanner.md](../indicators/currency-scanner.md) |
 | Currency strength study and its results | [../research/currency-study-2026-12.md](../research/currency-study-2026-12.md) |
 | ATR ratio by hour of day: tested, panel unchanged | [../research/atr-by-hour-2026-12.md](../research/atr-by-hour-2026-12.md) |
-| TrendMA (EMAs, VWAP, VWMA, trailing line, score), TrendHisto and VwapVwma; reading aids, no edge claimed | [../indicators/trend-ma.md](../indicators/trend-ma.md), [../indicators/trend-histo.md](../indicators/trend-histo.md), [../indicators/vwap-vwma.md](../indicators/vwap-vwma.md) |
+| TrendMA (EMAs, VWAP, bordered VWMA, GMMA regime, pullback arrows; trailing line removed), TrendHisto and VwapVwma; reading aids, no edge claimed |
+| GMMA regime probe: no help as a direction, maybe as a regime (exploratory) | [../research/gmma-regime-2026-12.md](../research/gmma-regime-2026-12.md) | [../indicators/trend-ma.md](../indicators/trend-ma.md), [../indicators/trend-histo.md](../indicators/trend-histo.md), [../indicators/vwap-vwma.md](../indicators/vwap-vwma.md) |
 
 Last verified on 1 December 2026:
 - engine test 125/125;
@@ -40,6 +41,10 @@ Last verified on 8 December 2026:
 - TrendMA, VwapVwma and TrendHisto match `tools/trend-check.js` to 5e-11 on every column, on EURUSD
   M1 (65,000 bars), M15 and renko M66, including 241 to 1063 buy arrows per chart;
 - everything compiled with 0 errors and 0 warnings and deployed to the owner's terminal.
+- Later the same day, TrendMA rewritten (no trailing line, GMMA regime, pullback arrows, new
+  look): `trend-check.js` matches every column to 5e-11 on the same three charts (123 to 849 buy
+  arrows per chart); `TrendShot` screenshot in `docs/images/trendma-renko.png`; deployed with 0
+  errors and 0 warnings.
 
 ## Published
 
@@ -60,7 +65,8 @@ Last verified on 8 December 2026:
 
 1. Save the scanner's readings live for a few months, then rerun the direction question on
    that longer history ([../research/currency-study-2026-12.md](../research/currency-study-2026-12.md#verdict)).
-2. Rerun the study with 4 to 6 pip bricks, where costs weigh less.
+2. Rerun the study with 4 to 6 pip bricks, where costs weigh less, and add the GMMA regime and
+   the VWAP side as layers ([../research/gmma-regime-2026-12.md](../research/gmma-regime-2026-12.md)).
 3. Test `VOL_PER_MINUTE` and the combination of VFI on M15 for context with VZO on renko for
    timing ([../guides/reading-volume.md](../guides/reading-volume.md)).
 4. Collect live bricks (`MaxBricks` 60000) for a few weeks, then run the study with

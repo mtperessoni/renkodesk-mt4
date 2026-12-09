@@ -1,79 +1,101 @@
 # TrendMA indicator
 
-`TrendMA` puts four EMAs, a VWAP, a VWMA and an ATR trailing line on the price chart, adds up
-their direction into a score from -6 to +6 and marks the bars where the score becomes one-sided.
-It works on time bars and renko offline charts. Its histogram companion is
-[TrendHisto](trend-histo.md); the VWAP and VWMA alone are in [VwapVwma](vwap-vwma.md).
+`TrendMA` puts four EMAs, a VWAP and a bordered VWMA on the price chart. It reads the trend
+regime from a GMMA it computes but does not draw, and marks the brick that resumes the trend
+after a pullback. A label says the regime, the score and the reason of the last arrow. It works
+on time bars and renko offline charts. The VWAP and VWMA alone are in [VwapVwma](vwap-vwma.md).
+
+![TrendMA alone on a EURUSD Mean Renko chart, default inputs](../images/trendma-renko.png)
 
 **Status: a reading aid, not a validated system.** The December 2026 backtest found no edge in
-the EMA 14/21 context and none in the volume readings
-([../research/backtest-2026-12.md](../research/backtest-2026-12.md)). Whether the score does better
-is not tested.
+the EMA 14/21 context or the pullback setup after costs
+([../research/backtest-2026-12.md](../research/backtest-2026-12.md)). The GMMA regime filter comes
+from an exploratory probe ([../research/gmma-regime-2026-12.md](../research/gmma-regime-2026-12.md)).
 
 ## What is drawn
 
 | Line | Default look | Role |
 |---|---|---|
-| EMA 14 | aqua, width 2 | Fast trend |
-| EMA 21 | yellow, width 2 | Slow trend and the middle of the trailing line |
-| EMA 100 | orange, width 3 | Medium trend |
-| EMA 200 | magenta, width 4 | Long trend |
-| VWAP | blue, width 3 | Volume-weighted price of the day ([vwap-vwma.md](vwap-vwma.md)) |
-| VWMA 21 | silver, dotted | Volume-weighted average |
-| Trailing line | green under price, red over it | The EMA 21 less or plus twice the ATR, ratcheting with the trend, in the style of a supertrend. It flips when a close crosses it |
-| Arrows | green up, red down | The bar where the score reaches the threshold |
+| EMA 14 | aqua, dotted, width 1 | Fast trend; a pullback is a brick back to it |
+| EMA 21 | yellow, dotted, width 1 | Slow trend; the close must stay beyond it |
+| EMA 100 | orange, solid, width 2 | Medium trend |
+| EMA 200 | magenta, solid, width 3 | Long trend |
+| VWAP | blue, solid, width 2 | Volume-weighted price of the day ([vwap-vwma.md](vwap-vwma.md)) |
+| VWMA 21 | white dotted line on a grey border of width 5 | Volume-weighted average, drawn to stand out |
+| GMMA | off; green short group, red long group, width 1 | The 12 lines behind the regime, for when you want to see them |
+| Arrows | green up, red down | The signal |
 
-On a Mean Renko chart every brick has the same size, so the ATR is close to constant and the
-trailing line is a stop of fixed width that follows the EMA 21. It tells that the trend turned,
-and adds nothing beyond the brick size.
+MT4 draws a dotted or dashed line only at width 1; a wider one comes out solid. The VWMA's border
+is the same line drawn again underneath, wider and in the border colour.
 
-## The score
+## The regime (from the GMMA)
 
-One point for each of these, minus one for the opposite:
+| Label | Condition |
+|---|---|
+| `ALTA - TENDENCIA ABRINDO` | Every short GMMA EMA above every long one, and the long group wider than 3 bricks ago |
+| `ALTA - TENDENCIA FECHANDO` | Groups separated upwards, long group not widening |
+| `SEM TENDENCIA - GMMA ENTRELACADO` | The groups overlap: no trend to follow |
+| `BAIXA - ...` | The mirror |
 
-1. EMA 14 above EMA 21
-2. EMA 21 above EMA 100
-3. EMA 100 above EMA 200
-4. Close above the VWAP
-5. Close above the VWMA
-6. Trailing line in an uptrend
+## The signal
 
-The label in the corner shows the score of the last closed bar and the sign of each part:
-`COMPRA FORTE` from +5, `COMPRA` from +3, `NEUTRO`, `VENDA`, `VENDA FORTE` from -5. An arrow
-is drawn on the bar where the score reaches `SignalScore` (default 5) from below, or its negative
-from above. Arrows and the label use closed bars only, so they do not repaint. The first bar
-of a VWAP period has no VWAP, so it scores five at most.
+In the default `ARROW_PULLBACK` mode, a buy arrow marks a closed brick where:
+
+1. the regime is `ALTA - TENDENCIA ABRINDO` (`RequireWidening`; off, any upward regime counts);
+2. EMA 14 is above EMA 21 and the brick closes above EMA 21;
+3. within the previous `PullbackBars` (6) bricks, a down brick closed at or below EMA 14;
+4. the brick is up and the one before it is down: the resumption brick;
+5. with `RequireVwap` (off by default), the close is above the VWAP.
+
+A sell mirrors it. These are the rules of [../setup/trend-pullback.md](../setup/trend-pullback.md)
+plus the regime. The arrow comes on the resumption brick because entering during the pullback did
+worse in the probe. The third label line names the last signal and how many bricks ago it was,
+the fourth its reason (for example `motivo: retomada, tendencia abrindo, VWAP a favor`). MT4 cuts
+a label at 63 characters, hence two lines.
+
+`ARROW_SCORE` draws an arrow where the score reaches `SignalScore` instead. The score adds one
+point for each of EMA 14 above 21, 21 above 100, 100 above 200, close above VWAP and close above
+VWMA, and takes one for each opposite, from -5 to +5. All five agreeing comes late in a move.
+`ARROW_NONE` draws no arrows.
+
+Arrows and the label use closed bars only, so they do not repaint.
 
 ## Inputs
 
 | Input | Default | Meaning |
 |---|---|---|
 | `FastLength`, `SlowLength`, `MidLength`, `LongLength` | 14, 21, 100, 200 | EMA lengths |
-| `FastColor` ... `LongColor`, `FastWidth` ... `LongWidth` | see above | Look of each EMA |
-| `ShowVwap`, `VwapAnchorBy`, `ResetHour`, `VwapBars`, `VwapPrice`, `VwapColor` | on, daily, 0, 100, typical, blue | VWAP, as in [vwap-vwma.md](vwap-vwma.md) |
-| `ShowVwma`, `VwmaLength`, `VwmaPrice`, `VwmaColor` | on, 21, close, silver | VWMA |
-| `ShowTrail`, `TrailBase`, `AtrLength`, `AtrMultiplier` | on, EMA 21, 10, 2.0 | Trailing line. The middle can be EMA 14, EMA 21, the VWMA or the bar's median |
-| `SignalScore` | 5 | Score (1 to 6) that fires an arrow |
-| `ShowArrows`, `ShowLabel` | on | Arrows and corner label |
-| `AlertPopup`, `AlertPush` | on, off | Alert on a new arrow |
+| `...Color`, `...Style`, `...Width` for each EMA | see above | Look of each EMA |
+| `ShowVwap`, `VwapAnchorBy`, `ResetHour`, `VwapBars`, `VwapPrice`, `VwapColor`, `VwapWidth` | on, daily, 0, 100, typical, blue, 2 | VWAP, as in [vwap-vwma.md](vwap-vwma.md) |
+| `ShowVwma`, `VwmaLength`, `VwmaPrice`, `VwmaColor`, `VwmaStyle` | on, 21, close, white, dotted | VWMA |
+| `VwmaBorderColor`, `VwmaBorderWidth` | dim grey, 5 | Border under the VWMA; 0 removes it |
+| `ShowGmma`, `GmmaShortColor`, `GmmaLongColor` | off, green, red | Draw the 12 GMMA lines |
+| `WideningBars` | 3 | Bars back the long group's width is compared with |
+| `ArrowMode` | `ARROW_PULLBACK` | Pullback, score or none |
+| `PullbackBars` | 6 | Bricks back a pullback to EMA 14 counts |
+| `RequireWidening` | true | Pullback arrows only while the long group widens |
+| `RequireVwap` | false | Pullback arrows only on the trend side of the VWAP |
+| `SignalScore` | 5 | Score that fires an arrow in `ARROW_SCORE` mode |
+| `ShowLabel` | on | Four-line label in the corner |
+| `AlertPopup`, `AlertPush` | on, off | Alert on a new arrow, with its reason |
 
-The lines the score uses are computed even when their `Show...` input is off.
+The lines the regime, the score and the arrows use are computed even when hidden.
 
 ## Formula
 
 ```
 EMA[i]   = a x close[i] + (1 - a) x EMA[i-1],  a = 2 / (len + 1),  EMA[0] = close[0]
-ATR[i]   = (ATR[i-1] x (n - 1) + TR[i]) / n,   ATR[0] = high[0] - low[0]
-up, dn   = mid -/+ AtrMultiplier x ATR
-final up = max(up, previous final up) while the previous close was above it, else up
-final dn = min(dn, previous final dn) while the previous close was below it, else dn
-trend    flips down when close < previous final up, up when close > previous final dn
+regime   = +-1 when min(short group) > max(long group) (or the reverse), else 0
+           +-2 when, in addition, max(long) - min(long) > the same width WideningBars bars ago
+arrow    at low - half a brick (buy) or high + half a brick (sell); the brick is the mean body
+           of the last 100 bars
 ```
 
 The EMAs start from the first bar like the terminal's own moving average, so the first
-`LongLength` bars are still settling. The score's arrows start after them.
+`LongLength` bars are still settling and carry no arrows.
 
 ## Check
 
-`TrendDump` plus `tools/trend-check.js` recompute the lines, the trailing line, the score
-arrows and the VWAP outside the terminal ([../development.md](../development.md#checks)).
+`TrendDump` plus `tools/trend-check.js` recompute the EMAs, the GMMA, the VWAP, the VWMA and the
+pullback arrows outside the terminal ([../development.md](../development.md#checks)).
+`tools/harness/TrendShot.mq4` screenshots the renko chart with TrendMA alone.
