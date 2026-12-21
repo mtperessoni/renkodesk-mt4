@@ -48,14 +48,12 @@ Last verified on 8 December 2026:
 
 ## Published
 
-- `origin/main` on GitHub stops at `03f0f5d` (open-chart button). Every later commit is local
-  until the owner asks for a push.
-- After the history rewrite, GitHub still serves one old commit by its SHA. Only deleting and
-  recreating the repository removes it. That is the owner's decision.
-- On 21 December 2026 the project was renamed RenkoDesk (README, logo in `docs/images/logo-*.svg`,
-  social preview `docs/images/social-preview.png`, MIT license). The GitHub repository is still
-  `meanrenkobars-mt4`: renaming it or moving to a new `renkodesk-mt4` repository, the push, the
-  description, topics and social preview are the owner's steps.
+- Public repository: `github.com/mtperessoni/renkodesk-mt4` (MIT), created and pushed on 21 December
+  2026 with every local commit, description and topics. `origin` points to it.
+- The old public repository `meanrenkobars-mt4` still exists and still serves one commit from
+  before the history rewrite by its SHA. Deleting it is the owner's decision.
+- The social preview (`docs/images/social-preview.png`) is uploaded by hand in the repository's
+  Settings; GitHub has no API for it.
 
 ## Waiting on the owner
 
