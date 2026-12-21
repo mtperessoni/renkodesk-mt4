@@ -2,6 +2,13 @@
 
 Each line: the decision, then why. Reopen one only with a new reason.
 
+## Project
+
+- **The project is called RenkoDesk, under the MIT license.** It grew from one renko builder into
+  a full MT4 chart setup (builder, trend and volume indicators, currency scanner), and the
+  repository is public. The logo sources are SVG in `docs/images/`; `social-preview.png` is
+  rendered from `social-preview.svg` with headless Edge at 1280x640.
+
 ## Builder
 
 - **A duplicate builder on the same offline chart alerts; it does not force-close the other.**

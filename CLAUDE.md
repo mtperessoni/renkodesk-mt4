@@ -1,7 +1,8 @@
-# mean-renko
+# RenkoDesk
 
-A Mean Renko builder and volume indicators for MetaTrader 4 (MQL4), for the owner's own
-trading. Read only the pages a task needs:
+A Mean Renko builder plus trend, volume and currency-strength indicators for MetaTrader 4
+(MQL4): the owner's chart setup, published under the MIT license. The local folder is still
+`mean-renko`. Read only the pages a task needs:
 
 - [docs/INDEX.md](docs/INDEX.md): the product (rules, settings, indicators, setup, research).
 - [docs/context/INDEX.md](docs/context/INDEX.md): working context (status, decisions, lessons,

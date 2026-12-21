@@ -1,6 +1,6 @@
 # Status
 
-As of 8 December 2026.
+As of 21 December 2026.
 
 ## Done
 
@@ -52,6 +52,10 @@ Last verified on 8 December 2026:
   until the owner asks for a push.
 - After the history rewrite, GitHub still serves one old commit by its SHA. Only deleting and
   recreating the repository removes it. That is the owner's decision.
+- On 21 December 2026 the project was renamed RenkoDesk (README, logo in `docs/images/logo-*.svg`,
+  social preview `docs/images/social-preview.png`, MIT license). The GitHub repository is still
+  `meanrenkobars-mt4`: renaming it or moving to a new `renkodesk-mt4` repository, the push, the
+  description, topics and social preview are the owner's steps.
 
 ## Waiting on the owner
 
