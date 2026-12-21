@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
 //|                                                    TrendHisto.mq4 |
-//|                                                     Internal use |
+//|                                           RenkoDesk, MIT license |
 //+------------------------------------------------------------------+
-#property copyright   "Internal use"
+#property copyright   "Copyright 2026, RenkoDesk (MIT license)"
 #property version     "1.00"
 #property description "MACD-style histogram of EMA 14 minus EMA 21 in bricks, the EMA 21 minus EMA 100 line,"
 #property description "buy and sell dots and a trend label. For time and renko charts. Pair it with TrendMA."

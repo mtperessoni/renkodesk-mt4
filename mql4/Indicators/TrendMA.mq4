@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
 //|                                                      TrendMA.mq4 |
-//|                                                     Internal use |
+//|                                           RenkoDesk, MIT license |
 //+------------------------------------------------------------------+
-#property copyright   "Internal use"
+#property copyright   "Copyright 2026, RenkoDesk (MIT license)"
 #property version     "2.00"
 #property description "EMA 14/21/100/200, VWAP and a bordered VWMA on the price chart, a GMMA trend regime"
 #property description "(groups separated and widening), arrows on the brick that resumes the trend after a"

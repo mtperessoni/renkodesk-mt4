@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
 //|                                             MeanRenkoBuilder.mq4 |
-//|                                                     Internal use |
+//|                                           RenkoDesk, MIT license |
 //+------------------------------------------------------------------+
-#property copyright   "Internal use"
+#property copyright   "Copyright 2026, RenkoDesk (MIT license)"
 #property version     "2.10"
 #property description "Builds Mean Renko or classic Renko bricks into an offline chart (File > Open Offline)."
 #property description "Mean Renko: each brick opens at the middle of the previous brick and closes"

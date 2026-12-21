@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                              MeanRenko/Engine.mqh |
-//|                                                     Internal use |
+//|                                           RenkoDesk, MIT license |
 //| Mean Renko brick engine shared by the builder and its test script.|
 //| Prices are integer points, so every level stays on the grid.      |
 //+------------------------------------------------------------------+

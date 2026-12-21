@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
 //|                                                   VolumeZone.mq4 |
-//|                                                     Internal use |
+//|                                           RenkoDesk, MIT license |
 //+------------------------------------------------------------------+
-#property copyright   "Internal use"
+#property copyright   "Copyright 2026, RenkoDesk (MIT license)"
 #property version     "1.00"
 #property description "Volume Zone Oscillator (Walid Khalil, 2009): the share of volume on rising bars,"
 #property description "from -100 to +100, with overbought and oversold zones. For time and renko charts."

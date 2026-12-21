@@ -1,6 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                           MeanRenkoEngineTest.mq4 |
-//|                                                     Internal use |
+//|                                           RenkoDesk, MIT license |
 //| Runs the brick engine on hand-computed cases and writes the       |
 //| results to MQL4\Files\MeanRenkoEngineTest.txt.                    |
 //+------------------------------------------------------------------+

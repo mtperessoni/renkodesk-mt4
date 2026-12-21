@@ -1,8 +1,8 @@
 //+------------------------------------------------------------------+
 //|                                                    TickDelta.mq4 |
-//|                                                     Internal use |
+//|                                           RenkoDesk, MIT license |
 //+------------------------------------------------------------------+
-#property copyright   "Internal use"
+#property copyright   "Copyright 2026, RenkoDesk (MIT license)"
 #property version     "1.00"
 #property description "Buying minus selling volume per bar, or its running total."
 #property description "Renko: from the builder's tick rule (strong colours) or candle estimate (dim)."
