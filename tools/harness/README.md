@@ -12,6 +12,7 @@ they work around are listed in [../../docs/development.md](../../docs/developmen
 | `ClassicShot.mq4` | Script for the `MRClassic` profile, run around a restart: asks each builder to open its offline chart (M64 classic, M63 Mean Renko), logs the last bricks, screenshots both, and in phase 1 closes the terminal so it saves the profile. Not deployed; copy it to `MQL4\Scripts` |
 | `RestartCheck.mq4` | Script for the `MRScanner` profile, run around a restart. Phase 1 opens pairs through the scanner, minimizes the panel to the bottom right, logs the charts and closes the terminal so it saves the profile. Phase 2 logs the panels and charts after the restart. Not deployed; copy it to `MQL4\Scripts` |
 | `TrendShot.mq4` | Script for the `MRTrend` profile: removes VwapVwma and TrendHisto from the renko chart, logs TrendMA's label and saves a wide and a close screenshot. Not deployed; copy it to `MQL4\Scripts` |
+| `SetupShot.mq4` | Script for the README screenshots: opens EURUSD M15 with a copy of `templates/RenkoDesk.tpl` in `MQL4\Files` (classic Renko M63) and a Mean Renko M64 variant, opens both renko charts through the builders, opens EURUSD H1 with the CurrencyScanner, and screenshots the four charts. Needs the template variants in `MQL4\Files` (see below). Not deployed; copy it to `MQL4\Scripts` |
 | `m1-holes.js` | Lists holes in M1 history files. Run it before any backtest |
 | `trade-stats.js` | Gross pips, t, net at several costs and percentiles from the study's trades file |
 
@@ -94,5 +95,24 @@ Phase 2 lists two panels: the StartUp chart's leftover copy (empty state) and th
 
 The study's version is in
 [../../docs/research/currency-study-2026-12.md](../../docs/research/currency-study-2026-12.md#reproduce).
+
+## Example: the README screenshots
+
+```powershell
+# In the portable copy only:
+#   templates\Default.tpl: a plain chart without the builder. Two builders of one symbol and
+#     period refuse to run, so a Default with the builder clashes with the setup templates.
+#   MQL4\Files: RenkoDesk.tpl (copy of templates\RenkoDesk.tpl from the repository);
+#     RenkoDesk-mean.tpl (the same with BrickType=0, OfflinePeriod=64);
+#     RenkoDesk-scanner.tpl (no builder window, TrendMA ShowLabel=false, CurrencyScanner on the main window).
+#   profiles\MRShot: one plain GBPUSD H4 chart; delete any other chart file the last run saved.
+Copy-Item tools\harness\SetupShot.mq4 "$P\MQL4\Scripts\"   # then compile it with metaeditor
+# shot.ini: [Charts] Profile=MRShot, [StartUp] Script=SetupShot, Symbol=GBPUSD, Period=H4
+powershell -File tools\harness\run-portable.ps1 -Portable $P -Ini shot.ini -File SetupShot.txt -Marker END -TimeoutSec 1500
+```
+
+The PNGs (`setup-renko.png`, `setup-source.png`, `setup-mean-renko.png`, `setup-scanner.png`) land in
+`MQL4\Files`. A screenshot logged as saved on a chart left over from an earlier run can be
+missing; reset the profile and run again.
 
 Delete the scratch folder when done.

@@ -9,6 +9,11 @@ Each line: the decision, then why. Reopen one only with a new reason.
   repository is public. The logo sources are SVG in `docs/images/`; `social-preview.png` is
   rendered from `social-preview.svg` with headless Edge at 1280x640.
 
+- **The public template is the owner's Default minus third-party indicators and drawings.**
+  Third-party indicators cannot be shipped, and a reader should see in the screenshots exactly what
+  the repository gives. It is named `RenkoDesk.tpl`, not `Default.tpl`, and the deploy does not
+  copy it, so the owner's templates are never overwritten.
+
 ## Builder
 
 - **A duplicate builder on the same offline chart alerts; it does not force-close the other.**

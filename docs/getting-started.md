@@ -22,6 +22,14 @@ The data folder is the one `File > Open Data Folder` opens. MetaEditor can also 
 
 Click `Open chart` on the bar, or use `File > Open Offline` and pick `<SYMBOL>,M<OfflinePeriod>`.
 
+## Use the setup template
+
+`templates/RenkoDesk.tpl` holds the builder (classic Renko, 2 pips, `M63`), TrendMA and RSI 14.
+Copy it into the terminal's `templates` folder (next to `MQL4`; the deploy script does not copy
+it). Apply `Template > RenkoDesk` to one chart per symbol, click `Open chart`, then apply it to
+the renko chart too: the builder's copy removes itself there. Change the brick in the builder's
+inputs or on its bar.
+
 ## Keep in mind
 
 - Keep the source chart open. It can be minimized.

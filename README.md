@@ -28,7 +28,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/currency-scanner-renko.png" alt="A EURJPY Mean Renko chart with moving averages, VolumeFlow and VolumeZone" width="900">
+  <img src="docs/images/setup-renko.png" alt="EURUSD 2-pip renko chart with the RenkoDesk template: TrendMA and RSI 14" width="900"><br>
+  <sub>EURUSD, 2-pip classic Renko, with the <a href="#the-template">RenkoDesk template</a>: TrendMA (EMAs, VWAP, VWMA and the trend label) and RSI 14</sub>
 </p>
 
 ## Why RenkoDesk
@@ -67,12 +68,18 @@ offline charts and regular time charts.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/trendma-renko.png" alt="TrendMA on a EURUSD Mean Renko chart"></td>
-    <td width="50%"><img src="docs/images/currency-scanner.png" alt="The CurrencyScanner panel"></td>
+    <td width="50%"><img src="docs/images/setup-source.png" alt="EURUSD M15 source chart with TrendMA, RSI and the builder's control bar"></td>
+    <td width="50%"><img src="docs/images/setup-mean-renko.png" alt="EURUSD Mean Renko chart with TrendMA and RSI"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>TrendMA</b> on a EURUSD Mean Renko chart: EMAs, VWAP, VWMA and the GMMA regime label</sub></td>
-    <td align="center"><sub><b>CurrencyScanner</b>: currency strength, shortlist with filters, one click to open a pair</sub></td>
+    <td align="center"><sub>The <b>source chart</b> (EURUSD M15) with the template: the builder's control bar sits at the bottom</sub></td>
+    <td align="center"><sub>The same template on a <b>Mean Renko</b> chart (2 pips, M64)</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/setup-scanner.png" alt="The CurrencyScanner panel" width="80%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>CurrencyScanner</b>: currency strength, shortlist with filters, one click to open a pair</sub></td>
   </tr>
 </table>
 
@@ -92,20 +99,40 @@ offline charts and regular time charts.
    The script stops with an error unless every program compiles with 0 errors and 0 warnings.
    You can also open each `.mq4` file in MetaEditor and compile it by hand.
 
-2. **Build the bricks.** Open any chart of the symbol (EURUSD M1, for example) and drag
-   `MeanRenkoBuilder` onto it from `Navigator > Indicators`. Set the brick size and an offline
-   period such as `63`. When the bar under the chart shows `live`, the bricks are ready.
+2. **Add the template.** Copy [`templates/RenkoDesk.tpl`](templates/RenkoDesk.tpl) into the
+   terminal's `templates` folder, next to the `MQL4` folder.
 
-3. **Open the renko chart.** Click `Open chart` on the bar. It opens `EURUSD,M63`, a normal MT4
-   chart, so any indicator or template works on it.
+3. **Build the bricks.** Open a chart of the symbol (EURUSD M15, for example), right-click it and
+   pick `Template > RenkoDesk`. It adds the builder, TrendMA and RSI 14. When the bar under the
+   chart shows `live`, the bricks are ready.
 
-4. **Add the indicators** you want from `Navigator > Indicators`: `TrendMA`, `TrendHisto`,
-   `VolumeFlow`, `VolumeZone`, `TickDelta` or `VwapVwma`. Attach `CurrencyScanner` to any chart
-   to see which pairs are worth opening.
+4. **Open the renko chart.** Click `Open chart` on the bar. It opens `EURUSD,M63`, a normal MT4
+   chart. Apply `Template > RenkoDesk` to it as well: the builder's copy removes itself on renko
+   charts, and TrendMA and RSI stay.
+
+Prefer to pick your own indicators? Skip the template, drag `MeanRenkoBuilder` onto the chart from
+`Navigator > Indicators`, and add `TrendMA`, `TrendHisto`, `VolumeFlow`, `VolumeZone`,
+`TickDelta` or `VwapVwma` to the renko chart. Attach `CurrencyScanner` to any chart to see which
+pairs are worth opening.
 
 Keep the source chart open while you trade from the renko chart; it can be minimized. The full
 walk-through is in [docs/getting-started.md](docs/getting-started.md), and every input is in
 [docs/settings.md](docs/settings.md).
+
+### The template
+
+`templates/RenkoDesk.tpl` is the chart setup the author trades with, minus third-party
+indicators and drawings:
+
+| Part | Settings |
+|---|---|
+| `MeanRenkoBuilder` | Classic Renko, 2-pip bricks, offline chart `M63`, 1000 bricks, candles |
+| `TrendMA` | EMA 14 and 21 (dotted), EMA 100 and 200, daily VWAP, VWMA 21 with a border, trend label; arrows off |
+| RSI 14 | MetaTrader's built-in RSI, levels 30 and 70 |
+
+Change the brick in the builder's inputs (`BrickType` `BRICK_MEAN` for Mean Renko, `BrickSize`,
+`OfflinePeriod`) or with the `-` and `+` buttons on its bar. Apply the template to one source chart
+per symbol: a second chart building the same symbol and offline period raises an alert and stops.
 
 ## How it works
 
@@ -122,11 +149,6 @@ closes when price moves strictly beyond open ± H. The close is capped at exactl
 the wicks keep the real extremes on the side opposite the close. Every open and close sits on a
 fixed H/2 grid, so the same history always gives the same bricks. Classic Renko, with a two-brick
 reversal, is available from the same builder. Details and examples: [docs/rules.md](docs/rules.md).
-
-<p align="center">
-  <img src="docs/images/renko-classic.png" alt="Classic Renko bricks with wicks on EURUSD" width="720"><br>
-  <sub><b>Classic Renko</b> with real wicks, from the same builder</sub>
-</p>
 
 **Reliability.** A closed brick is never rewritten. After a restart or a recompile, the builder
 reads its own file and continues from the forming brick. It catches up after connection gaps,
@@ -180,6 +202,7 @@ mql4/
 │                 VolumeFlow, VolumeZone, TickDelta, CurrencyScanner
 ├── Include/      brick engine, trend helpers, currency strength
 └── Scripts/      engine and strength tests, studies, data dumps
+templates/        RenkoDesk.tpl, the chart setup (builder, TrendMA, RSI)
 tools/            deploy script, Node checks, portable-terminal harness
 docs/             user guide, indicator pages, setup, research, development notes
 ```

@@ -19,6 +19,7 @@ As of 21 December 2026.
 | Currency strength study and its results | [../research/currency-study-2026-12.md](../research/currency-study-2026-12.md) |
 | ATR ratio by hour of day: tested, panel unchanged | [../research/atr-by-hour-2026-12.md](../research/atr-by-hour-2026-12.md) |
 | TrendMA (EMAs, VWAP, bordered VWMA, GMMA regime, pullback arrows; trailing line removed), TrendHisto and VwapVwma; reading aids, no edge claimed |
+| Setup template `templates/RenkoDesk.tpl` (the owner's Default without third-party indicators and drawings) and README screenshots from it (`tools/harness/SetupShot.mq4`) | [../getting-started.md](../getting-started.md#use-the-setup-template) |
 | GMMA regime probe: no help as a direction, maybe as a regime (exploratory) | [../research/gmma-regime-2026-12.md](../research/gmma-regime-2026-12.md) | [../indicators/trend-ma.md](../indicators/trend-ma.md), [../indicators/trend-histo.md](../indicators/trend-histo.md), [../indicators/vwap-vwma.md](../indicators/vwap-vwma.md) |
 
 Last verified on 1 December 2026:

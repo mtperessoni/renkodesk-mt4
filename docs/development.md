@@ -24,6 +24,7 @@
 | `mql4/Indicators/CurrencyScanner.mq4` | The currency panel and its open-renko logic ([indicators/currency-scanner.md](indicators/currency-scanner.md)). |
 | `mql4/Scripts/CurrencyStrengthTest.mq4` | Hand-computed cases for `Strength.mqh`. |
 | `mql4/Scripts/CurrencyStudy.mq4` | The replay of the panel on history ([research/currency-study-2026-12.md](research/currency-study-2026-12.md)). |
+| `templates/RenkoDesk.tpl` | The setup template: builder, TrendMA and RSI 14. Not copied by the deploy, so the owner's templates stay untouched. |
 | `tools/` | Node scripts, the deploy script and `doc-check.js` (links, anchors, index coverage). |
 | `tools/harness/` | Portable-terminal scripts for unattended tests ([README](../tools/harness/README.md)). |
 
