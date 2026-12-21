@@ -1,1 +1,2 @@
 *.mqh linguist-language=MQL4
+*.tpl -text
